@@ -5,6 +5,8 @@
 
 After play: "a mecanica toda esta fluida, porem a movimentaçao acredito que podemos substituir por uma mecanica point and click onde o personagem se move para os pontos da tela em que ele clicar e ao clicar em uma estaçao ele interagem com ela"
 
+After play: "foi a movimentaçao e no momento a limitação nas mecanicas, para o prototipo esta bom mas para um mvp final o terminal tem que ser algo como um \"computador\" uma area de trabalho onde ele pode acessar o shopping e realizar as compras dos itens para montagem por la, um app de relatorio onde estao as metas e diretrizes para o dia bem como as estatisticas das rodadas, um app de emails onde o usuario pode receber menagens da empresa e interaçoes com o personagem do setor de coleta e etc. alem disso uma evoluçao no game design de lvls, as rodadas devem ter inimigos variados com estatisticas de força, resistencia e vulnerabilidade para assim fazer mais sentido o monter building antes de soltalo na arena, alem de tudo é interessante o desenvolvimento de mecanicas de interaçao na arena como apostas, action clicks e etc. Mas creio que precisamos desenvolver o game art antes de partir para a integraçao da lore e game design mais elaborado"
+
 **Pitch:** Um goblin auxiliar de produção monta criaturas reanimadas com a verba da Empresa, solta-as numa arena onde lutam sozinhas e fecha um expediente de cinco rodadas sem ficar sem verba. A Empresa é educada demais para ser honesta.
 
 **Genre:** management-tycoon + auto-battler (com montagem de criaturas na bancada)
@@ -46,6 +48,8 @@ A pressão chega na rodada 3 a 5 do Dia 1, quando a verba não cobre mais corpo 
 - [x] Rádio coach, com legenda e frases de abertura, vitória e derrota (thin stand-in)
 - [x] Variação de caçadores por rodada, para testar a hipótese 2 (thin stand-in)
 - [x] Movimento point and click: clicar no chão anda até o ponto; clicar numa estação anda até ela e usa
+- [x] Criatura modular: torso, membros superiores e inferiores, cabeça, sobressalente, equipamento e runa (6 tipos de peça, runas Físico, Fogo, Gelo e Sombra com gatilhos) — `design/gdd/criatura.md`
+- [x] Inimigos com Vida, Força, Resistência, tipo de ataque, fraqueza e resistência (6 inimigos, ondas por tabela de dia e rodada) — `design/gdd/inimigos.md`
 
 ## Your systems
 - economia aberta com budget fixo · in the slice
@@ -54,6 +58,7 @@ A pressão chega na rodada 3 a 5 do Dia 1, quando a verba não cobre mais corpo 
 - rádio coach · thin stand-in
 - variação de ondas de caçadores · thin stand-in *(guessed)*
 - movimento point and click · in the slice
+- criatura modular e inimigos com vulnerabilidade · in the slice *(from the GDDs)*
 
 ## Keep
 - a mecânica toda está fluida: compra, montagem, luta e expediente *(you said)*
@@ -65,6 +70,9 @@ A pressão chega na rodada 3 a 5 do Dia 1, quando a verba não cobre mais corpo 
 
 ## Out of scope
 - Apostas e venda de espólios: add it as a feature
+- Terminal como computador com área de trabalho: shopping (compras), app de relatório (metas, diretrizes, estatísticas das rodadas) e app de emails (Empresa e colega da Coleta): grow it
+- Interação na arena (apostas, action clicks): add it as a feature
+- Game art de produção antes da lore e do game design elaborado: grow it
 - Loot, raridades e meta-progressão: grow it
 - A "Coleta" e o colega (PER-02), os 4 finais, o nome do protagonista: grow it
 - Salário, pensão, save e tutorial: grow it

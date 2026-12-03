@@ -116,20 +116,46 @@ const COL = {
   rune: '#5fd4d0', runeV: '#b07cf0', stamp: '#a33a3a', ink: '#e9e6dc', dim: '#8f8d99', gold: '#e8c870',
   bad: '#d86a5a', good: '#7fcf7f',
 };
+const TIPOS = { fisico: { nome: 'Físico', col: '#e9e6dc' }, fogo: { nome: 'Fogo', col: '#f08a3c' }, gelo: { nome: 'Gelo', col: '#7fd4f0' }, sombra: { nome: 'Sombra', col: '#b07cf0' } };
+const SLOTS = [ // encaixes da criatura (design/gdd/criatura.md); key = campo da criatura montada
+  { id: 'torso', key: 'body', nome: 'Torso', req: true }, { id: 'ms', key: 'ms', nome: 'Membros sup.' }, { id: 'mi', key: 'mi', nome: 'Membros inf.' },
+  { id: 'cb', key: 'cb', nome: 'Cabeça' }, { id: 'sp', key: 'sp', nome: 'Sobressalente' }, { id: 'eq', key: 'eq', nome: 'Equipamento' }, { id: 'runa', key: 'rune', nome: 'Runa', req: true },
+];
+const RTYPE = { r1: 'fisico', r2: 'fisico', r3: 'fogo', r4: 'gelo', r5: 'sombra' };
+const PAS = { s1: 'fogo', s2: 'gelo' }; // passiva da peça: resistência contra este tipo de ataque
+function partStat(id) { const g = k => (CONFIG[id + '_' + k] ? tune[id + '_' + k] : 0); return { hp: g('hp'), atk: g('dmg'), res: g('res') }; }
+function effText(id) {
+  const p = partStat(id), sl = ITEM[id].slot;
+  if (RUNES[id]) return RUNES[id]();
+  let t = sl === 'torso' ? `vida ${p.hp}  força ${p.atk}  resist ${p.res}` : [p.hp && `+vida ${p.hp}`, p.atk && `+força ${p.atk}`, p.res && `+resist ${p.res}`].filter(Boolean).join('  ');
+  if (PAS[id]) t += `; resiste ${tune[id + '_pas']} a ${TIPOS[PAS[id]].nome}`;
+  return t;
+}
+const RUNES = {
+  r1: () => `Físico; retorno x${tune.r1_ret.toFixed(1)}`,
+  r2: () => `Físico; dano x${tune.r2_min.toFixed(1)} a x${tune.r2_max.toFixed(1)}; retorno x${tune.r2_ret.toFixed(1)}`,
+  r3: () => `Fogo; início da luta: queima ${tune.r3_start}`,
+  r4: () => `Gelo; a cada ${tune.r4_every} turnos o inimigo não revida`,
+  r5: () => `Sombra; vida baixa: cura ${tune.r5_heal} (1 vez)`,
+};
 const ITEMS = [
-  { id: 'c1', nome: 'Corpo Remendado', fam: 'parte', cost: () => tune.c1_cost, eff: () => `vida ${tune.c1_hp}, dano ${tune.c1_dmg}` },
-  { id: 'c2', nome: 'Corpo Reforçado', fam: 'parte', cost: () => tune.c2_cost, eff: () => `vida ${tune.c2_hp}, dano ${tune.c2_dmg}` },
-  { id: 'r1', nome: 'Runa Básica', fam: 'runa', cost: () => tune.r1_cost, eff: () => `dano x1,0; retorno x${tune.r1_ret.toFixed(1)}` },
-  { id: 'r2', nome: 'Runa Instável', fam: 'runa', cost: () => tune.r2_cost, eff: () => `dano x${tune.r2_min.toFixed(1)} a x${tune.r2_max.toFixed(1)}; retorno x${tune.r2_ret.toFixed(1)}` },
-  { id: 'e1', nome: 'Lâmina Enferrujada', fam: 'equip.', cost: () => tune.e1_cost, eff: () => `+${tune.e1_dmg} de dano` },
-  { id: 'e2', nome: 'Placa de Ferro', fam: 'equip.', cost: () => tune.e2_cost, eff: () => `+${tune.e2_hp} de vida` },
-];
+  ['c1', 'torso', 'Corpo Remendado'], ['c2', 'torso', 'Corpo Reforçado'],
+  ['m1', 'ms', 'Garras de Harpia'], ['m2', 'ms', 'Braços de Golem'],
+  ['p1', 'mi', 'Patas de Lobo'], ['p2', 'mi', 'Pernas de Golem'],
+  ['k1', 'cb', 'Crânio de Cérbero'], ['k2', 'cb', 'Elmo de Osso'],
+  ['s1', 'sp', 'Asas de Morcego'], ['s2', 'sp', 'Escamas de Basilisco'],
+  ['e1', 'eq', 'Lâmina Enferrujada'], ['e2', 'eq', 'Placa de Ferro'],
+  ['r1', 'runa', 'Runa Básica'], ['r2', 'runa', 'Runa Instável'], ['r3', 'runa', 'Runa de Fogo'], ['r4', 'runa', 'Runa de Gelo'], ['r5', 'runa', 'Runa de Sombra'],
+].map(([id, slot, nome]) => ({ id, slot, nome, cost: () => tune[id + '_cost'], eff: () => effText(id) }));
 const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+// Inimigos (design/gdd/inimigos.md): hp, dmg e res vêm de config.js (h<k>_hp, h<k>_dmg, h<k>_res)
+const mkH = (k, name, att, weak, resist) => ({ name, att, weak, resist, hp: () => tune['h' + k + '_hp'], dmg: () => tune['h' + k + '_dmg'], res: () => tune['h' + k + '_res'] });
 const HK = [null,
-  { name: 'Caçador', hp: () => tune.h1_hp, dmg: () => tune.h1_dmg },
-  { name: 'Arqueiro', hp: () => tune.h2_hp, dmg: () => tune.h2_dmg },
-  { name: 'Brutamontes', hp: () => tune.h3_hp, dmg: () => tune.h3_dmg },
+  mkH(1, 'Caçador', 'fisico', 'fogo', 'gelo'), mkH(2, 'Arqueiro', 'fisico', 'gelo', 'sombra'), mkH(3, 'Brutamontes', 'fisico', 'sombra', 'fisico'),
+  mkH(4, 'Piromante', 'fogo', 'gelo', 'fogo'), mkH(5, 'Criomante', 'gelo', 'fogo', 'gelo'), mkH(6, 'Exorcista', 'sombra', 'fisico', 'sombra'),
 ];
+function effMult(type, k) { const h = HK[k]; return h.weak === type ? tune.effWeak : h.resist === type ? tune.effResist : 1; }
+function effWord(m) { return m > 1 ? 'eficaz' : m < 1 ? 'fraco' : 'normal'; }
 const FAIXAS = ['Em observação', 'Abaixo do esperado', 'Dentro do esperado', 'Destaque'];
 const RADIO = {
   open: ['Bom dia, equipe! Um dia novo é uma verba nova. Sorriam: a Empresa está ouvindo.',
@@ -244,7 +270,7 @@ function reset() {
     t: 0, score: 0, gained: '', mode: 'walk', day: 1, cash: 0, stock: {}, creature: null, rounds: 0,
     indice: tune.ix_start, band: 2, dayBand: 2, loansToday: 0, loanTotal: 0, closing: false,
     px: 320, py: 210, dir: 'down', walkT: 0, moving: false, path: [], goal: null, marker: null, near: null, hover: null, sel: 0,
-    pick: [0, 0, 0], note: '', confirm: false, stuckT: 0, arena: 'ready', fight: null, wave: [],
+    pick: [0, 0, 0, 0, 0, 0, 0], tab: 0, note: '', confirm: false, stuckT: 0, arena: 'ready', fight: null, wave: [],
     radio: { text: '', t: 0 }, lastRadio: '', recado: 'A Empresa agradece a sua presença.', recadoT: 0,
     hist: { redo: 0, loans: 0, warn: 0, incomplete: 0, falta: 0, wins: 0, losses: 0 }, snap: null, balanco: null,
   };
@@ -253,10 +279,10 @@ function reset() {
 function startDay(redo) {
   const s = state;
   s.snap = { indice: s.indice, band: s.band, hist: { ...s.hist } };
-  s.cash = tune.budget; s.stock = { c1: 0, c2: 0, r1: 0, r2: 0, e1: 0, e2: 0 };
+  s.cash = tune.budget; s.stock = Object.fromEntries(ITEMS.map(i => [i.id, 0]));
   s.creature = null; s.rounds = 0; s.loansToday = 0; s.closing = false; s.balanco = null; s.stuckT = 0;
   s.mode = 'walk'; s.arena = 'ready'; s.fight = null; s.note = ''; s.confirm = false; s.dayBand = s.band;
-  s.px = 320; s.py = 210; s.dir = 'down'; s.pick = [0, 0, 0]; s.path = []; s.goal = null; s.marker = null;
+  s.px = 320; s.py = 210; s.dir = 'down'; s.pick = [0, 0, 0, 0, 0, 0, 0]; s.path = []; s.goal = null; s.marker = null;
   genWave();
   say('open');
   s.recado = redo ? 'A Empresa fingirá que o dia anterior não aconteceu.' : `A Empresa liberou a verba do dia: ${tune.budget}. Não há de quê.`;
@@ -267,15 +293,11 @@ function say(k) {
   do { i = Math.floor(rng() * l.length); } while (l.length > 1 && l[i] === state.lastRadio);
   state.lastRadio = l[i]; state.radio = { text: l[i], t: tune.radioSecs };
 }
-function genWave() {
-  const s = state, n = 3;
-  const first = s.day === 1 && s.rounds === 0;
-  s.wave = [];
-  for (let i = 0; i < n; i++) {
-    let k = 1;
-    if (tune.varyWaves > 0 && !first) { const r = rng(); k = r < 0.45 ? 1 : r < 0.75 ? 2 : 3; }
-    s.wave.push(k);
-  }
+function genWave() { // tabela WAVES por dia e rodada (design/gdd/inimigos.md); 0 em varyWaves = sempre 3 Caçadores
+  const s = state;
+  if (tune.varyWaves <= 0) { s.wave = [1, 1, 1]; return; }
+  const d = WAVES[Math.min(s.day, WAVES.length) - 1];
+  s.wave = d[Math.min(s.rounds, d.length - 1)].slice();
 }
 function bandMin(b) { return b <= 0 ? -1 : tune['band' + b]; }
 function addIx(d) {
@@ -288,11 +310,11 @@ function addIx(d) {
     events.push({ type: 'faixa', de: old, para: s.band });
   }
 }
-function stockCount() { const s = state.stock; return { body: s.c1 + s.c2, rune: s.r1 + s.r2, eq: s.e1 + s.e2 }; }
+function stockOf(slot) { return ITEMS.filter(i => i.slot === slot).reduce((n, i) => n + state.stock[i.id], 0); }
+function cheapest(slot) { return Math.min(...ITEMS.filter(i => i.slot === slot).map(i => i.cost())); }
 function inconclusive() {
   const s = state; if (s.creature || s.rounds >= tune.rounds || s.closing) return false;
-  const c = stockCount();
-  const need = (c.body ? 0 : Math.min(tune.c1_cost, tune.c2_cost)) + (c.rune ? 0 : Math.min(tune.r1_cost, tune.r2_cost));
+  const need = (stockOf('torso') ? 0 : cheapest('torso')) + (stockOf('runa') ? 0 : cheapest('runa'));
   return s.cash < need;
 }
 function loanAllowed() {
@@ -331,11 +353,14 @@ function goblin(x, y, dir, frame, walking, sc = 2) { // pés em (x, y); 2x: ocup
 function mark(x, y, c = COL.stamp) { // a marca da Empresa: sem nome, sem letras
   [[3, 0], [2, 1], [4, 1], [1, 2], [5, 2], [0, 3], [6, 3], [1, 4], [5, 4], [2, 5], [4, 5], [3, 6], [3, 3]].forEach(([i, j]) => R(x + i, y + j, 1, 1, c));
 }
-function creature(x, y, c, t, m = 1, flash = 0) { // c: {body, rune, eq}; pés em (x, y)
+function creature(x, y, c, t, m = 1, flash = 0) { // c: {body, ms, mi, cb, sp, eq, rune}; pés em (x, y)
   const r = (dx, dy, w, h, col) => R(m > 0 ? x + dx : x - dx - w, y + dy, w, h, flash > 0 ? '#ffffff' : col);
-  const rc = c.rune === 'r2' ? COL.runeV : COL.rune;
+  const rc = TIPOS[RTYPE[c.rune] || 'fisico'].col;
   const glow = (Math.floor(t * 4) % 2) ? rc : '#ffffff';
-  if (c.body === 'c1') {
+  const big = c.body === 'c2', top = big ? -24 : -17;
+  if (c.sp === 's1') { r(-15, top + 6, 6, 9, '#4a3a5a'); r(-13, top + 4, 3, 3, '#4a3a5a'); r(9, top + 6, 6, 9, '#4a3a5a'); r(10, top + 4, 3, 3, '#4a3a5a'); }
+  if (c.sp === 's2') { r(-14, -5, 7, 2, '#5b7f4a'); r(-16, -8, 3, 4, '#5b7f4a'); r(-17, -9, 2, 2, '#c8b060'); }
+  if (!big) {
     r(-5, -5, 3, 5, '#6f7c63'); r(2, -5, 3, 5, '#6f7c63');
     r(-5, -11, 10, 7, '#8c9b7c'); r(-3, -10, 3, 3, '#a58e6c'); r(1, -8, 3, 3, '#6c7f93'); r(0, -11, 1, 7, '#2a2a2a');
     r(-8, -10, 3, 6, '#8c9b7c'); r(5, -10, 3, 6, '#8c9b7c');
@@ -349,8 +374,15 @@ function creature(x, y, c, t, m = 1, flash = 0) { // c: {body, rune, eq}; pés e
     r(-4, -24, 8, 7, '#8f9e84'); r(-4, -24, 8, 2, '#6c717c'); r(-3, -21, 2, 2, rc); r(1, -21, 2, 2, rc);
     r(-1, -11, 2, 2, glow);
   }
-  if (c.eq === 'e1') { const hx = c.body === 'c2' ? 11 : 8; r(hx, -22, 2, 13, '#b9bec9'); r(hx, -16, 2, 2, '#8a4a2a'); r(hx - 1, -9, 4, 2, '#6b4a2a'); }
-  if (c.eq === 'e2') { r(-4, c.body === 'c2' ? -14 : -11, 8, 6, '#7b8190'); r(-3, c.body === 'c2' ? -13 : -10, 1, 1, '#c0c4cc'); r(2, c.body === 'c2' ? -13 : -10, 1, 1, '#c0c4cc'); }
+  const ay = big ? -14 : -10;
+  if (c.ms === 'm1') { r(-11, ay, 3, 7, '#c8b060'); r(-12, ay + 6, 2, 3, '#e8d890'); r(8, ay, 3, 7, '#c8b060'); r(10, ay + 6, 2, 3, '#e8d890'); }
+  if (c.ms === 'm2') { r(-12, ay - 1, 5, 9, '#8b919d'); r(7, ay - 1, 5, 9, '#8b919d'); r(-11, ay + 1, 3, 1, '#5d6672'); r(8, ay + 1, 3, 1, '#5d6672'); }
+  if (c.mi === 'p1') { r(-7, -4, 5, 4, '#7a5a3a'); r(2, -4, 5, 4, '#7a5a3a'); r(-8, -1, 2, 1, '#e9e6dc'); r(6, -1, 2, 1, '#e9e6dc'); }
+  if (c.mi === 'p2') { r(-8, -7, 6, 7, '#8b919d'); r(2, -7, 6, 7, '#8b919d'); r(-7, -5, 4, 1, '#5d6672'); r(3, -5, 4, 1, '#5d6672'); }
+  if (c.cb === 'k1') { r(-5, top - 3, 2, 4, '#d8d0b8'); r(3, top - 3, 2, 4, '#d8d0b8'); r(-2, top - 1, 4, 2, '#d8d0b8'); }
+  if (c.cb === 'k2') { r(-5, top - 2, 10, 3, '#b9b29a'); r(-1, top - 3, 2, 2, '#b9b29a'); }
+  if (c.eq === 'e1') { const hx = big ? 11 : 8; r(hx, -22, 2, 13, '#b9bec9'); r(hx, -16, 2, 2, '#8a4a2a'); r(hx - 1, -9, 4, 2, '#6b4a2a'); }
+  if (c.eq === 'e2') { r(-4, big ? -14 : -11, 8, 6, '#7b8190'); r(-3, big ? -13 : -10, 1, 1, '#c0c4cc'); r(2, big ? -13 : -10, 1, 1, '#c0c4cc'); }
 }
 function hunter(x, y, kind, flash = 0) { // olham para a esquerda; pés em (x, y)
   const r = (dx, dy, w, h, col) => R(x + dx, y + dy, w, h, flash > 0 ? '#ffffff' : col);
@@ -366,11 +398,29 @@ function hunter(x, y, kind, flash = 0) { // olham para a esquerda; pés em (x, y
     r(-2, -19, 5, 5, '#d9b08c'); r(-1, -17, 1, 1, '#14110f');
     r(-1, -26, 3, 2, '#2f5a3c'); r(-2, -24, 5, 2, '#2f5a3c'); r(-3, -22, 7, 3, '#2f5a3c');
     r(-9, -20, 1, 14, '#6b4a2a'); r(-8, -22, 2, 2, '#6b4a2a'); r(-8, -6, 2, 2, '#6b4a2a'); r(-7, -21, 1, 14, '#c8c4b0');
-  } else { // Brutamontes: largo, elmo com chifres e machado
+  } else if (kind === 3) { // Brutamontes: largo, elmo com chifres e machado
     r(-7, -5, 5, 5, '#3a3a44'); r(2, -5, 5, 5, '#3a3a44');
     r(-9, -18, 18, 13, '#4a4f58'); r(-9, -18, 18, 3, '#6c717c'); r(-2, -14, 4, 4, '#2f333b');
     r(-4, -25, 8, 7, '#6c717c'); r(-3, -22, 6, 2, '#14110f'); r(-6, -27, 2, 4, '#c8c4b0'); r(4, -27, 2, 4, '#c8c4b0');
     r(-13, -26, 2, 24, '#6b4a2a'); r(-17, -27, 6, 6, '#b9bec9'); r(-17, -25, 2, 2, '#8a4a2a');
+  } else if (kind === 4) { // Piromante: manto vermelho, capuz pontudo e cajado em chamas
+    r(-4, -4, 3, 4, '#3a2a2a'); r(1, -4, 3, 4, '#3a2a2a');
+    r(-6, -15, 12, 11, '#a8422a'); r(-6, -6, 12, 2, '#7a2e1e');
+    r(-3, -20, 6, 5, '#d9b08c'); r(-2, -18, 1, 1, '#14110f'); r(1, -18, 1, 1, '#14110f');
+    r(-4, -25, 8, 5, '#a8422a'); r(-2, -28, 4, 3, '#a8422a');
+    r(-10, -24, 2, 20, '#6b4a2a'); r(-12, -30, 6, 6, '#f08a3c'); r(-10, -33, 2, 3, '#ffe080');
+  } else if (kind === 5) { // Criomante: manto azul e cajado de cristal de gelo
+    r(-4, -4, 3, 4, '#2a3040'); r(1, -4, 3, 4, '#2a3040');
+    r(-6, -15, 12, 11, '#3f6f9a'); r(-6, -6, 12, 2, '#2d5273');
+    r(-3, -20, 6, 5, '#d9b08c'); r(-2, -18, 1, 1, '#14110f'); r(1, -18, 1, 1, '#14110f');
+    r(-5, -24, 10, 4, '#3f6f9a'); r(-3, -26, 6, 2, '#3f6f9a');
+    r(-10, -24, 2, 20, '#c8d8e8'); r(-12, -30, 6, 6, '#7fd4f0'); r(-10, -33, 2, 3, '#e0f6ff');
+  } else { // Exorcista: vestes roxas, faixa branca e livro de runas
+    r(-4, -4, 3, 4, '#2a2530'); r(1, -4, 3, 4, '#2a2530');
+    r(-6, -15, 12, 11, '#4a3a66'); r(-1, -15, 2, 11, '#e9e6dc');
+    r(-3, -20, 6, 5, '#d9b08c'); r(-2, -18, 1, 1, '#14110f'); r(1, -18, 1, 1, '#14110f');
+    r(-5, -22, 10, 3, '#2a2236'); r(-3, -26, 6, 4, '#2a2236');
+    r(-12, -15, 6, 8, '#e9e6dc'); r(-12, -15, 1, 8, '#b07cf0'); r(-10, -12, 3, 1, '#4a3a66');
   }
 }
 function radioBox(x, y, on, t) {
@@ -480,61 +530,77 @@ function panel(x, y, w, h, title) {
 function itemIcon(id, x, y) {
   if (id === 'c1') { R(x, y + 2, 10, 8, '#8c9b7c'); R(x + 2, y + 4, 3, 3, '#a58e6c'); R(x + 5, y, 1, 10, '#2a2a2a'); }
   else if (id === 'c2') { R(x - 1, y + 2, 12, 9, '#7d8a74'); R(x - 2, y, 4, 4, '#8b919d'); R(x + 8, y, 4, 4, '#8b919d'); }
-  else if (id === 'r1' || id === 'r2') { const c = id === 'r1' ? COL.rune : COL.runeV; R(x + 4, y, 2, 10, c); R(x, y + 4, 10, 2, c); R(x + 2, y + 2, 6, 6, '#14383a'); R(x + 4, y + 4, 2, 2, c); }
+  else if (RTYPE[id]) { const c = TIPOS[RTYPE[id]].col; R(x + 4, y, 2, 10, c); R(x, y + 4, 10, 2, c); R(x + 2, y + 2, 6, 6, '#14383a'); R(x + 4, y + 4, 2, 2, c); }
   else if (id === 'e1') { R(x + 4, y, 2, 8, '#b9bec9'); R(x + 4, y + 3, 2, 2, '#8a4a2a'); R(x + 1, y + 8, 8, 2, '#6b4a2a'); }
-  else { R(x, y + 1, 10, 9, '#7b8190'); R(x + 1, y + 2, 1, 1, '#c0c4cc'); R(x + 8, y + 2, 1, 1, '#c0c4cc'); }
+  else if (id === 'e2') { R(x, y + 1, 10, 9, '#7b8190'); R(x + 1, y + 2, 1, 1, '#c0c4cc'); R(x + 8, y + 2, 1, 1, '#c0c4cc'); }
+  else if (id === 'm1' || id === 'm2') { const c = id === 'm1' ? '#c8b060' : '#8b919d'; R(x + 1, y, 3, 8, c); R(x + 6, y, 3, 8, c); R(x, y + 7, 10, 2, '#5d6672'); }
+  else if (id === 'p1' || id === 'p2') { const c = id === 'p1' ? '#7a5a3a' : '#8b919d'; R(x, y + 1, 4, 9, c); R(x + 6, y + 1, 4, 9, c); }
+  else if (id === 'k1' || id === 'k2') { R(x + 1, y + 3, 8, 7, '#d8d0b8'); R(x + 2, y + 5, 2, 2, '#14110f'); R(x + 6, y + 5, 2, 2, '#14110f'); if (id === 'k1') { R(x, y, 2, 4, '#d8d0b8'); R(x + 8, y, 2, 4, '#d8d0b8'); } else R(x + 1, y + 1, 8, 3, '#b9b29a'); }
+  else { const c = id === 's1' ? '#4a3a5a' : '#5b7f4a'; R(x, y + 2, 10, 6, c); R(x + 2, y, 6, 3, c); R(x + 4, y + 8, 2, 2, c); }
 }
 function drawDepotScreen() {
   const s = state; panel(60, 34, 520, 292, 'DEPÓSITO · verba da Empresa');
-  text('Item', 84, 56, 8, COL.dim, 'left'); text('Tipo', 250, 56, 8, COL.dim, 'left'); text('Custo', 316, 56, 8, COL.dim, 'left'); text('Efeito', 370, 56, 8, COL.dim, 'left'); text('Estoque', 530, 56, 8, COL.dim, 'center');
-  ITEMS.forEach((it, i) => {
-    const y = 72 + i * 28, sel = i === s.sel, can = s.cash >= it.cost();
+  SLOTS.forEach((sl, i) => { const x = 70 + i * 72, on = i === s.tab; R(x, 48, 70, 14, on ? '#34323f' : '#1d1c24'); if (on) R(x, 61, 70, 2, COL.gold); text(sl.nome, x + 35, 58, 8, on ? COL.ink : COL.dim); });
+  const list = ITEMS.filter(i => i.slot === SLOTS[s.tab].id);
+  text('Item', 96, 78, 8, COL.dim, 'left'); text('Custo', 220, 78, 8, COL.dim, 'left'); text('Efeito', 262, 78, 8, COL.dim, 'left'); text('Estoque', 552, 78, 8, COL.dim, 'center');
+  list.forEach((it, i) => {
+    const y = 92 + i * 28, sel = i === Math.min(s.sel, list.length - 1), can = s.cash >= it.cost();
     if (sel) { R(70, y - 4, 500, 24, '#34323f'); R(70, y - 4, 2, 24, COL.gold); }
     itemIcon(it.id, 80, y + 2);
-    text(it.nome, 96, y + 8, 8, can ? COL.ink : COL.dim, 'left'); text(it.fam, 250, y + 8, 8, COL.dim, 'left');
-    text(`${it.cost()}`, 316, y + 8, 8, can ? COL.gold : COL.bad, 'left'); text(it.eff(), 370, y + 8, 8, COL.ink, 'left');
-    text(`${s.stock[it.id]}`, 530, y + 8, 10, COL.ink);
+    text(it.nome, 96, y + 8, 8, can ? COL.ink : COL.dim, 'left');
+    text(`${it.cost()}`, 220, y + 8, 8, can ? COL.gold : COL.bad, 'left'); text(it.eff(), 262, y + 8, 8, COL.ink, 'left');
+    text(`${s.stock[it.id]}`, 552, y + 8, 10, COL.ink);
   });
   text(`Verba: ${s.cash}`, 84, 252, 10, COL.gold, 'left');
   if (s.note) text(s.note, 84, 272, 8, COL.bad, 'left');
-  text('W/S ou setas: escolher   Enter ou E: comprar   Esc: sair', 84, 306, 8, COL.dim, 'left');
+  text('A/D ou setas: encaixe   W/S: escolher   Enter ou E: comprar   Esc: sair', 84, 306, 8, COL.dim, 'left');
 }
 function benchOptions(row) {
-  const s = state.stock;
-  if (row === 0) return ['c1', 'c2'].filter(k => s[k] > 0);
-  if (row === 1) return [null, ...['e1', 'e2'].filter(k => s[k] > 0)];
-  return ['r1', 'r2'].filter(k => s[k] > 0);
+  const l = ITEMS.filter(i => i.slot === SLOTS[row].id && state.stock[i.id] > 0).map(i => i.id);
+  return SLOTS[row].req ? l : [null, ...l];
 }
-function benchPick() { return [0, 1, 2].map(r => { const o = benchOptions(r); return o[Math.min(state.pick[r], o.length - 1)]; }); }
-function stats(c) {
-  let hp = c.body === 'c1' ? tune.c1_hp : tune.c2_hp, dmg = c.body === 'c1' ? tune.c1_dmg : tune.c2_dmg;
-  if (c.eq === 'e1') dmg += tune.e1_dmg; if (c.eq === 'e2') hp += tune.e2_hp;
-  return { hp, dmg };
+function benchPick() { return SLOTS.map((_, r) => { const o = benchOptions(r); return o[Math.min(state.pick[r], o.length - 1)]; }); }
+function creatureOf(pk) { const c = {}; SLOTS.forEach((sl, r) => { c[sl.key] = pk[r] || null; }); return c; }
+function stats(c) { // soma das peças (design/gdd/criatura.md, regra 2); passivas por tipo de ataque
+  let hp = 0, dmg = 0, res = 0; const pas = {};
+  for (const id of [c.body, c.ms, c.mi, c.cb, c.sp, c.eq]) {
+    if (!id) continue; const p = partStat(id); hp += p.hp; dmg += p.atk; res += p.res;
+    if (PAS[id]) pas[PAS[id]] = (pas[PAS[id]] || 0) + tune[id + '_pas'];
+  }
+  return { hp: Math.max(1, hp), dmg: Math.max(1, dmg), res, pas, type: RTYPE[c.rune] };
 }
 function waveText() { return state.wave.map(k => HK[k].name).join(', '); }
 function drawBenchScreen() {
-  const s = state; panel(60, 34, 520, 292, 'BANCADA · junção');
-  const names = ['Corpo', 'Equipamento', 'Runa'], pk = benchPick();
-  names.forEach((n, r) => {
-    const y = 66 + r * 36, sel = r === s.sel, id = pk[r];
-    if (sel) { R(70, y - 6, 280, 30, '#34323f'); R(70, y - 6, 2, 30, COL.gold); }
-    text(n, 82, y + 4, 8, COL.dim, 'left');
-    const label = id ? ITEM[id].nome : (r === 1 ? 'sem equipamento' : 'nenhum no estoque');
-    if (id) itemIcon(id, 82, y + 10);
-    text('<  ' + label + '  >', id ? 98 : 82, y + 16, 8, id || r === 1 ? COL.ink : COL.bad, 'left');
+  const s = state; panel(60, 34, 520, 292, 'BANCADA · junção'); const pk = benchPick();
+  SLOTS.forEach((sl, r) => {
+    const y = 58 + r * 21, sel = r === s.sel, id = pk[r];
+    if (sel) { R(70, y - 4, 300, 19, '#34323f'); R(70, y - 4, 2, 19, COL.gold); }
+    text(sl.nome + (sl.req ? '*' : ''), 80, y + 6, 8, COL.dim, 'left');
+    const label = id ? ITEM[id].nome : (sl.req ? 'nenhum no estoque' : 'nenhum');
+    if (id) itemIcon(id, 160, y);
+    text('<  ' + label + '  >', id ? 176 : 160, y + 6, 8, id || !sl.req ? COL.ink : COL.bad, 'left');
   });
-  const ok = pk[0] && pk[2];
-  const prev = ok ? { body: pk[0], rune: pk[2], eq: pk[1] } : null;
-  R(380, 56, 180, 130, '#1a1920'); R(380, 56, 180, 1, COL.ironD);
+  const ok = pk[0] && pk[6], prev = ok ? creatureOf(pk) : null;
+  R(380, 56, 180, 144, '#1a1920'); R(380, 56, 180, 1, COL.ironD);
+  let rtype = null;
   if (prev) {
-    ctx.save(); ctx.translate(470, 150); ctx.scale(2, 2); creature(0, 0, prev, s.t, 1); ctx.restore();
-    const st = stats(prev); text(`vida ${st.hp}   dano ${st.dmg}`, 470, 170, 8, COL.ink);
-  } else text('falta corpo ou runa', 470, 120, 8, COL.dim);
-  text('Próxima onda: ' + waveText(), 84, 188, 8, COL.ink, 'left');
-  if (s.creature) text('A bancada já tem uma criatura. Solte-a na arena.', 84, 206, 8, COL.bad, 'left');
-  else text(ok ? 'Enter: montar a criatura' : 'Compre ao menos um corpo e uma runa no depósito.', 84, 206, 8, ok ? COL.good : COL.dim, 'left');
-  if (s.note) text(s.note, 84, 222, 8, COL.bad, 'left');
-  text('W/S: linha   A/D ou setas: trocar peça   Enter ou E: montar   Esc: sair', 84, 306, 8, COL.dim, 'left');
+    ctx.save(); ctx.translate(470, 140); ctx.scale(2, 2); creature(0, 0, prev, s.t, 1); ctx.restore();
+    const st = stats(prev); rtype = st.type;
+    text(`vida ${st.hp}  força ${st.dmg}  resist ${st.res}`, 470, 160, 8, COL.ink);
+    text(`Runa: ${TIPOS[st.type].nome}`, 470, 173, 8, TIPOS[st.type].col);
+    const pa = Object.keys(st.pas).map(t => `+${st.pas[t]} resist. a ${TIPOS[t].nome}`).join(', ');
+    if (pa) text(pa, 470, 186, 8, COL.good);
+  } else text('falta torso ou runa', 470, 120, 8, COL.dim);
+  text('Próxima onda' + (rtype ? ` (eficácia da runa de ${TIPOS[rtype].nome})` : ''), 84, 216, 8, COL.gold, 'left');
+  s.wave.forEach((k, i) => {
+    const h = HK[k], y = 228 + i * 12;
+    text(`${h.name}  vida ${h.hp()}  força ${h.dmg()}  resist ${h.res()}  ${TIPOS[h.att].nome}  fraco: ${TIPOS[h.weak].nome}  resiste: ${TIPOS[h.resist].nome}`, 84, y, 8, COL.ink, 'left');
+    if (rtype) { const m = effMult(rtype, k); text(effWord(m), 500, y, 8, m > 1 ? COL.good : m < 1 ? COL.bad : COL.dim, 'left'); }
+  });
+  if (s.creature) text('A bancada já tem uma criatura. Solte-a na arena.', 84, 272, 8, COL.bad, 'left');
+  else text(ok ? 'Enter: montar a criatura' : 'Compre ao menos um torso e uma runa no depósito (*).', 84, 272, 8, ok ? COL.good : COL.dim, 'left');
+  if (s.note) text(s.note, 84, 286, 8, COL.bad, 'left');
+  text('W/S: encaixe   A/D ou setas: trocar peça   Enter ou E: montar   Esc: sair', 84, 308, 8, COL.dim, 'left');
 }
 const HX = i => 370 + i * 56;
 function drawArenaScreen() {
@@ -552,7 +618,7 @@ function drawArenaScreen() {
     alive.forEach((h, i) => { const x = HX(i), y = 250 - (i % 2) * 10; sc2(x, y, () => hunter(0, 0, h.kind, h.flash)); R(x - 14, y - 64, 28, 4, '#400'); R(x - 14, y - 64, 28 * h.hp / h.max, 4, COL.bad); });
     if (f) { R(206, 196, 48, 4, '#143'); R(206, 196, 48 * Math.max(0, f.cr.hp) / f.cr.max, 4, COL.good); }
     if (f) f.fl.forEach(o => text(o.txt, o.x, o.y, 8, o.col));
-    if (!f) text(`Onda: ${waveText()}`, 320, 290, 8, COL.ink);
+    if (!f) text(`Onda: ${s.wave.map(k => HK[k].name + ' (' + effWord(effMult(stats(cr).type, k)) + ')').join(', ')}`, 320, 290, 8, COL.ink);
     if (!f) text('Enter ou E: soltar a criatura   Esc: sair', 320, 308, 8, COL.dim);
     if (f && !f.done) text(f.log, 320, 290, 8, COL.ink);
     if (f && f.done) {
@@ -625,7 +691,7 @@ const RTK = () => pressed('ArrowRight') || pressed('KeyD');
 function openStation(k) {
   const s = state; s.sel = 0; s.note = ''; s.confirm = false;
   if (k === 'depot') s.mode = 'depot';
-  else if (k === 'bench') { s.mode = 'bench'; s.pick = [0, 0, 0]; }
+  else if (k === 'bench') { s.mode = 'bench'; s.pick = [0, 0, 0, 0, 0, 0, 0]; }
   else if (k === 'arena') { s.mode = 'arena'; s.arena = 'ready'; s.fight = null; }
   else s.mode = 'terminal';
 }
@@ -663,22 +729,25 @@ function walkUpdate(dt) {
   } else s.stuckT = 0;
 }
 function depotUpdate() {
-  const s = state;
+  const s = state, list = ITEMS.filter(i => i.slot === SLOTS[s.tab].id);
   if (pressed('Escape')) { s.mode = 'walk'; return; }
-  if (UPK()) s.sel = (s.sel + ITEMS.length - 1) % ITEMS.length;
-  if (DNK()) s.sel = (s.sel + 1) % ITEMS.length;
+  if (LTK()) { s.tab = (s.tab + SLOTS.length - 1) % SLOTS.length; s.sel = 0; s.note = ''; }
+  if (RTK()) { s.tab = (s.tab + 1) % SLOTS.length; s.sel = 0; s.note = ''; }
+  const n = ITEMS.filter(i => i.slot === SLOTS[s.tab].id).length; s.sel = Math.min(s.sel, n - 1);
+  if (UPK()) s.sel = (s.sel + n - 1) % n;
+  if (DNK()) s.sel = (s.sel + 1) % n;
   if (OKK()) {
-    const it = ITEMS[s.sel];
+    const it = ITEMS.filter(i => i.slot === SLOTS[s.tab].id)[s.sel];
     if (s.rounds >= tune.rounds) s.note = 'Compra recusada: a última rodada já passou.';
     else if (s.cash < it.cost()) s.note = 'Compra recusada: sem verba.';
     else { s.cash -= it.cost(); s.stock[it.id]++; s.note = ''; events.push({ type: 'buy', id: it.id }); }
   }
 }
 function benchUpdate() {
-  const s = state;
+  const s = state, N = SLOTS.length;
   if (pressed('Escape')) { s.mode = 'walk'; return; }
-  if (UPK()) s.sel = (s.sel + 2) % 3;
-  if (DNK()) s.sel = (s.sel + 1) % 3;
+  if (UPK()) s.sel = (s.sel + N - 1) % N;
+  if (DNK()) s.sel = (s.sel + 1) % N;
   const o = benchOptions(s.sel);
   if (o.length) {
     if (LTK()) s.pick[s.sel] = (Math.min(s.pick[s.sel], o.length - 1) + o.length - 1) % o.length;
@@ -687,10 +756,11 @@ function benchUpdate() {
   if (OKK()) {
     const pk = benchPick();
     if (s.creature) s.note = 'Já há uma criatura na bancada.';
-    else if (!pk[0] || !pk[2]) s.note = 'Falta corpo ou runa no estoque.';
+    else if (!pk[0]) s.note = 'Falta torso no estoque.';
+    else if (!pk[6]) s.note = 'Falta runa no estoque.';
     else {
-      s.creature = { body: pk[0], rune: pk[2], eq: pk[1] || null };
-      s.stock[pk[0]]--; s.stock[pk[2]]--; if (pk[1]) s.stock[pk[1]]--;
+      s.creature = creatureOf(pk);
+      pk.forEach(id => { if (id) s.stock[id]--; });
       s.note = ''; s.mode = 'walk'; s.recado = 'Criatura montada. A arena aguarda, com o mesmo entusiasmo de sempre.';
       events.push({ type: 'montou' });
     }
@@ -713,30 +783,48 @@ function arenaUpdate(dt) {
 function startFight() {
   const s = state, c = s.creature, st = stats(c);
   s.fight = {
-    cr: { ...c, hp: st.hp, max: st.hp, dmg: st.dmg, name: 'A criatura' }, crFlash: 0,
-    hs: s.wave.map(k => ({ kind: k, name: HK[k].name, hp: HK[k].hp(), max: HK[k].hp(), dmg: HK[k].dmg(), flash: 0 })),
-    acc: 0, done: false, win: false, kills: 0, ret: 0, fl: [], log: 'A luta começa.',
+    cr: { ...c, hp: st.hp, max: st.hp, dmg: st.dmg, res: st.res, pas: st.pas, type: st.type, name: 'A criatura' }, crFlash: 0,
+    hs: s.wave.map(k => ({ kind: k, name: HK[k].name, att: HK[k].att, hp: HK[k].hp(), max: HK[k].hp(), dmg: HK[k].dmg(), res: HK[k].res(), flash: 0 })),
+    acc: 0, done: false, win: false, kills: 0, ret: 0, fl: [], log: 'A luta começa.', turn: 0, healed: false,
   };
   events.push({ type: 'luta', wave: s.wave.slice() });
 }
-function turn(f) {
-  const cr = f.cr, h = f.hs.find(x => x.hp > 0);
-  if (!h) { endFight(f, true); return; }
-  const mult = cr.rune === 'r2' ? tune.r2_min + rng() * (tune.r2_max - tune.r2_min) : 1;
-  const d = Math.max(1, Math.round(cr.dmg * mult)); h.hp = Math.max(0, h.hp - d); h.flash = 0.15;
-  f.log = `A criatura acerta ${h.name}: ${d}`;
-  f.fl.push({ txt: `-${d}`, x: HX(f.hs.filter(x => x.hp > 0).indexOf(h)), y: 180, t: 0, col: COL.gold });
+function strike(f, h, raw, src) { // golpe da criatura: tipo da runa contra a vulnerabilidade do inimigo (design/gdd/inimigos.md, regras 2 e 3)
+  const eff = effMult(f.cr.type, h.kind), d = Math.max(1, Math.round(raw * eff) - h.res);
+  const idx = f.hs.filter(x => x.hp > 0).indexOf(h), tag = eff > 1 ? ' eficaz' : eff < 1 ? ' fraco' : '';
+  h.hp = Math.max(0, h.hp - d); h.flash = 0.15;
+  f.log = `${src || 'A criatura'} acerta ${h.name}: ${d}${tag}`;
+  f.fl.push({ txt: `-${d}${tag}`, x: HX(idx), y: 180, t: 0, col: eff > 1 ? COL.good : eff < 1 ? COL.dim : COL.gold });
   if (h.hp <= 0) { f.kills++; f.log += ` (${h.name} cai)`; }
+}
+function turn(f) {
+  const cr = f.cr; let h = f.hs.find(x => x.hp > 0);
+  if (!h) { endFight(f, true); return; }
+  f.turn++;
+  if (f.turn === 1 && cr.rune === 'r3') { // gatilho: início da luta
+    strike(f, h, tune.r3_start, 'Runa de Fogo');
+    if (h.hp <= 0) { if (!f.hs.some(x => x.hp > 0)) { endFight(f, true); return; } h = f.hs.find(x => x.hp > 0); }
+  }
+  const mult = cr.rune === 'r2' ? tune.r2_min + rng() * (tune.r2_max - tune.r2_min) : 1;
+  strike(f, h, cr.dmg * mult, '');
   if (!f.hs.some(x => x.hp > 0)) { endFight(f, true); return; }
   if (h.hp > 0) {
-    cr.hp = Math.max(0, cr.hp - h.dmg); f.crFlash = 0.15;
-    f.fl.push({ txt: `-${h.dmg}`, x: 230, y: 190, t: 0, col: COL.bad });
-    if (cr.hp <= 0) endFight(f, false);
+    if (cr.rune === 'r4' && f.turn % tune.r4_every === 0) { // gatilho: a cada N turnos
+      f.log += ' (congelado: sem revide)'; f.fl.push({ txt: 'congelado', x: 230, y: 190, t: 0, col: TIPOS.gelo.col });
+    } else {
+      const d = Math.max(1, h.dmg - (cr.res + (cr.pas[h.att] || 0)));
+      cr.hp = Math.max(0, cr.hp - d); f.crFlash = 0.15;
+      f.fl.push({ txt: `-${d}`, x: 230, y: 190, t: 0, col: COL.bad });
+    }
+    if (cr.hp <= 0) { endFight(f, false); return; }
+    if (cr.rune === 'r5' && !f.healed && cr.hp <= cr.max * tune.r5_low) { // gatilho: vida baixa, uma vez por luta
+      f.healed = true; cr.hp = Math.min(cr.max, cr.hp + tune.r5_heal); f.fl.push({ txt: `+${tune.r5_heal}`, x: 230, y: 170, t: 0, col: TIPOS.sombra.col });
+    }
   }
 }
 function endFight(f, win) {
   f.done = true; f.win = win;
-  const m = f.cr.rune === 'r2' ? tune.r2_ret : tune.r1_ret;
+  const m = tune[f.cr.rune + '_ret'];
   f.ret = Math.round((f.kills * tune.killReward + (win ? tune.winBonus : 0)) * m);
 }
 function collectFight() {
@@ -808,14 +896,18 @@ const scenes = {
         ['Reforçado', x => creature(x, 90, { body: 'c2', rune: 'r2', eq: null }, t)],
         ['+Lâmina', x => creature(x, 90, { body: 'c1', rune: 'r1', eq: 'e1' }, t)],
         ['+Placa', x => creature(x, 90, { body: 'c2', rune: 'r1', eq: 'e2' }, t)],
-        ['Caçador', x => hunter(x, 90, 1)],
-        ['Arqueiro', x => hunter(x, 90, 2)],
-        ['Brutamontes', x => hunter(x, 90, 3)],
+      ];
+      const row2 = [
+        ['Montada', x => creature(x, 150, { body: 'c2', ms: 'm1', mi: 'p2', cb: 'k1', sp: 's1', eq: 'e1', rune: 'r3' }, t)],
+        ['Golem', x => creature(x, 150, { body: 'c1', ms: 'm2', mi: 'p1', cb: 'k2', sp: 's2', eq: null, rune: 'r4' }, t)],
+        ['Caçador', x => hunter(x, 150, 1)], ['Arqueiro', x => hunter(x, 150, 2)], ['Brutamontes', x => hunter(x, 150, 3)],
+        ['Piromante', x => hunter(x, 150, 4)], ['Criomante', x => hunter(x, 150, 5)], ['Exorcista', x => hunter(x, 150, 6)],
       ];
       row1.forEach(([n, f], i) => { const x = 40 + i * 78; f(x); text(n, x, 110, 8, COL.ink); });
-      crate(60, 150, 24); radioBox(150, 156, true, t); mark(300, 160);
-      text('Caixote', 72, 192, 8, COL.ink); text('Rádio', 161, 192, 8, COL.ink); text('Marca', 303, 192, 8, COL.ink); text('Terminal', 412, 192, 8, COL.ink);
-      drawTerminal({ x: 400, y: 150, w: 24, h: 36 }, t);
+      row2.forEach(([n, f], i) => { const x = 40 + i * 78; f(x); text(n, x, 170, 8, COL.ink); });
+      crate(60, 230, 24); radioBox(150, 236, true, t); mark(300, 240);
+      text('Caixote', 72, 272, 8, COL.ink); text('Rádio', 161, 272, 8, COL.ink); text('Marca', 303, 272, 8, COL.ink); text('Terminal', 412, 272, 8, COL.ink);
+      drawTerminal({ x: 400, y: 230, w: 24, h: 36 }, t);
     },
   },
   title: {
