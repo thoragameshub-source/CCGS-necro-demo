@@ -1,0 +1,79 @@
+# Game Brief: Necromancia Corporativa (protótipo de navegador)
+
+## In your words
+"utilize a ficha-incremento como base" → `game-necromancia-corporativa/ARTEFATO/_logs/discovery/ficha-incremento-v1.1.md`, a fonte de verdade das regras, dos números e do tom.
+
+**Pitch:** Um goblin auxiliar de produção monta criaturas reanimadas com a verba da Empresa, solta-as numa arena onde lutam sozinhas e fecha um expediente de cinco rodadas sem ficar sem verba. A Empresa é educada demais para ser honesta.
+
+**Genre:** management-tycoon + auto-battler (com montagem de criaturas na bancada)
+
+**Controls:** WASD ou setas para andar, E para interagir, Esc para fechar a tela. O mouse só destaca as estações.
+
+**Question:** A tensão de risco existe? Com a receita segura (Corpo Reforçado + Runa Instável + Lâmina) sempre vencendo, o dia vira rotina sem decisão? *(hipótese 2 da ficha)*
+
+**Hooks:** A economia é aberta, mas o índice de eficiência é oculto. A sátira educada: a Empresa nunca grita, ela usa eufemismos ("a Empresa fingirá que este dia não aconteceu").
+
+**Intent:** *payoff builds* *(you said: a derrota pesa pouco, o retorno depende da runa)*
+
+## Look and references
+- Look: pixel art 2D em 640×360 com grade de 24 px, ampliado em números inteiros. Pátio de pedra escura e ferro, com depósito de caixotes carimbados com a marca sem nome da Empresa, bancada larga, arena redonda gradeada e terminal de ferro com cristal rúnico. O goblin usa um avental grande demais e um crachá em branco. Detalhe de assinatura: o rádio de madeira e latão com a legenda do coach. Tudo desenhado, sem emoji e sem círculos lisos.
+- References: *Two Point Hospital* (o painel de dinheiro e o dia), *Super Auto Pets* (a luta automática que mostra a escolha), *Jacksmith* (a bancada rápida).
+- View: 2D · Camera: visão superior fixa (`static`, tudo cabe na janela)
+
+## First minute
+O goblin acorda no pátio com a verba de 100 e o rádio dizendo "Bom dia, equipe!". Ele anda até o depósito e compra um corpo e uma runa. Na bancada, junta as peças e vê a criatura ganhar forma. Na arena, solta a criatura contra três caçadores e assiste à luta automática. O retorno cai na verba, e o rádio comenta a vitória ou a derrota. O primeiro gancho acontece aqui: a runa instável pode render muito mais ou muito menos que o previsto.
+
+## Challenge
+A pressão chega na rodada 3 a 5 do Dia 1, quando a verba não cobre mais corpo e runa baratos. No Dia 2 o empréstimo acaba. A partir do Dia 6 a demissão recomendada refaz o dia. Perder uma luta custa a criatura e quase nada no índice. Ficar sem verba é o que dói.
+
+## Core loop
+- Compra no depósito com a verba fixa de 100 → monta na bancada → solta na arena (a criatura se perde) → o retorno volta à verba.
+- Repete até a quinta rodada, bate ponto no terminal e lê o balanço (budget coberto, cota, meta de 30). O índice oculto muda e o RH comenta.
+- Leads: input e câmera → management; economia → management; luta → auto-battler; fim do dia → management.
+
+## Goal & fail state
+- Fechar o dia cobrindo o budget e batendo a meta de resultado, por cinco dias.
+- Falha: verba inconclusiva sem saída. Do Dia 6 em diante isso é "Demissão recomendada" e o dia recomeça. Não há game over definitivo.
+
+## Features
+- [x] Depósito com 6 itens (2 corpos, 2 runas, lâmina, placa), custo e efeito visíveis
+- [x] Bancada: junção rápida de corpo, equipamento e runa
+- [x] Arena automática: 3 caçadores, turno de 0,6 s, retorno por abates, vitória e runa
+- [ ] Expediente: 5 rodadas, bater ponto, balanço, advertência, empréstimo e encerramento incompleto por dia
+- [ ] Índice de eficiência oculto, com comunicados do RH nas quatro faixas
+- [x] Rádio coach, com legenda e frases de abertura, vitória e derrota (thin stand-in)
+- [x] Variação de caçadores por rodada, para testar a hipótese 2 (thin stand-in)
+
+## Your systems
+- economia aberta com budget fixo · in the slice
+- luta automática na arena · in the slice
+- índice de eficiência e RH · in the slice
+- rádio coach · thin stand-in
+- variação de ondas de caçadores · thin stand-in *(guessed)*
+
+## Keep
+-
+
+## Avoid
+- A palavra "demissão definitiva": não existe demissão definitiva.
+- Mostrar os pontos do índice ao jogador. No jogo final eles ficam ocultos.
+- Crueldade aberta da Empresa. Ela é sempre *educada*.
+
+## Out of scope
+- Apostas e venda de espólios: add it as a feature
+- Loot, raridades e meta-progressão: grow it
+- A "Coleta" e o colega (PER-02), os 4 finais, o nome do protagonista: grow it
+- Salário, pensão, save e tutorial: grow it
+- Áudio (música e SFX): the one-shot builds without sound
+
+## Build order
+1. O dia completo (slice): depósito, bancada, arena, 5 rodadas, balanço e Dia 1 até 3, com o empréstimo e a perda de verba funcionando.
+2. Índice oculto, RH e rádio.
+3. Variação das ondas e da meta, para ver se a receita segura deixa de vencer sempre.
+
+---
+**Kill condition:** se, depois de duas rodadas de ajuste de ondas e meta, a receita segura ainda vencer todos os dias.
+
+**Who it's for / what they feel:** jogador de sátira corporativa que quer pequenas decisões de risco com humor seco.
+
+**Games you love / don't:** Love *Two Point Hospital* (o dia que fecha) e *Super Auto Pets* (a luta que prova a escolha).

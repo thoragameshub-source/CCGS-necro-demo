@@ -1,0 +1,26 @@
+L1	pass	evidence/play.png	pátio de pedra e ferro, caixotes com a marca, bancada, arena gradeada, terminal, rádio; figuras em figures.png
+L2	pass	index.html:378	painel de verba e dia (HUD), luta automática, bancada de junção
+L3	pass	evidence/play.png	visão superior fixa, 640x360
+F1	pass	index.html:415	seis itens com custo e efeito; compra rodou no loop (verba 100 -> 20)
+F2	pass	evidence/loop.png	bancada montou corpo+lâmina+runa; criatura na arena
+F3	pass	evidence/loop.png	luta automática contra caçadores, retorno calculado em index.html:641
+F4	not_assessed	index.html:687	balanço, empréstimo e encerramento incompleto existem no código, mas a checagem não os jogou
+F5	not_assessed	index.html:210	índice e faixas no código; não jogado nesta checagem
+F6	pass	evidence/play.png	legenda do rádio coach na abertura do dia; frases de vitória e derrota em index.html:129
+F7	pass	index.html:199	ondas variam por rodada; a primeira do dia 1 é fixa
+S1	pass	evidence/loop.png	budget fixo de 100 e compra aberta
+S2	pass	evidence/loop.png	luta automática
+S3	not_assessed	index.html:210	índice e RH no código; não jogado nesta checagem
+S4	pass	evidence/play.png	rádio com legenda
+S5	pass	index.html:199	variação de ondas
+M1	pass	evidence/play.png	verba 100 e rádio dizendo bom dia
+M2	pass	evidence/loop.png	compra no depósito rodou no loop
+M3	pass	evidence/loop.png	criatura montada vista na arena
+M4	pass	evidence/loop.png	soltar a criatura e ver a luta automática
+M5	not_assessed	index.html:660	retorno e fala do rádio no código; a coleta não foi jogada até o fim
+M6	pass	index.html:641	runa instável sorteia o dano entre x0,4 e x1,8; vista nos números da luta
+C1	not_assessed	index.html:221	a pressão da verba inconclusiva existe no código; não jogada
+C2	not_assessed	index.html:227	limite de empréstimo por dia no código; não jogado
+C3	not_assessed	index.html:581	demissão recomendada no código; não jogada
+C4	not_assessed	index.html:210	derrota pesa -1 no índice; não jogada
+C5	not_assessed	index.html:221	falta de verba no código; não jogada

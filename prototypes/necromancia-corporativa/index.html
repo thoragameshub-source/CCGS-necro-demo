@@ -1,0 +1,825 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: A tensão de risco existe? Com a receita segura sempre vencendo, o dia vira rotina sem decisão? -->
+<!-- Date: 2026-12-03 -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Necromancia Corporativa</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { font-variant-numeric: tabular-nums; }
+  canvas { display: block; margin: 0 auto; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script src="config.js"></script>
+<script>
+'use strict';
+// PROTOTYPE - NOT FOR PRODUCTION
+// Necromancia Corporativa: montar criaturas, soltar na arena, fechar o expediente.
+// Base das regras e dos textos: ficha-incremento-v1.1.
+
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
+const W = 640, H = 360;         // logical size: pixel art 640x360, grade de 24 px
+const PIXEL = true;             // whole-number scale, no smoothing
+const FONT = 'Consolas, "Courier New", monospace';
+const TITLE = 'Necromancia Corporativa';
+const CONTROLS = ['WASD ou setas: andar', 'E ou Enter: interagir', 'Esc: fechar a tela / pausa', 'M: mudo (sem som neste protótipo)'];
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const events = []; // window.game.events: anything the game wants a run to see
+
+// ---- Screen ---------------------------------------------------------------------------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+function fit() { // fills the window at any size and pixel ratio
+  const k = Math.min(innerWidth / W, innerHeight / H);
+  const s = PIXEL ? Math.max(1, Math.floor(k)) : k;
+  const r = PIXEL ? 1 : s * (devicePixelRatio || 1);
+  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
+  canvas.style.width = Math.round(W * s) + 'px'; canvas.style.height = Math.round(H * s) + 'px';
+  canvas.style.marginTop = Math.max(0, Math.floor((innerHeight - H * s) / 2)) + 'px';
+  canvas.style.imageRendering = PIXEL ? 'pixelated' : 'auto';
+  ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingEnabled = !PIXEL;
+}
+addEventListener('resize', fit); fit();
+function clear(c) { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); }
+function R(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function text(s, x, y, size, c, align = 'center') {
+  ctx.fillStyle = c; ctx.font = `${size}px ${FONT}`; ctx.textAlign = align;
+  ctx.textBaseline = 'middle'; ctx.fillText(s, Math.round(x), Math.round(y));
+}
+function wrap(s, n) {
+  const out = []; let line = '';
+  for (const w of s.split(' ')) {
+    if ((line + ' ' + w).trim().length > n) { out.push(line); line = w; } else line = (line + ' ' + w).trim();
+  }
+  if (line) out.push(line);
+  return out;
+}
+function para(s, x, y, n, size, c, lh = 11) { wrap(s, n).forEach((l, i) => text(l, x, y + i * lh, size, c, 'left')); }
+
+// ---- Input: keys by position (event.code), OS key repeat ignored ------------------------
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code); // true for one step after the key goes down
+addEventListener('keydown', e => {
+  startAudio();
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+addEventListener('pointerdown', () => startAudio());
+addEventListener('blur', () => down.clear());
+const mouse = { x: -1, y: -1 };
+canvas.addEventListener('pointermove', e => { // o mouse só destaca; nunca aciona nem move
+  const b = canvas.getBoundingClientRect();
+  mouse.x = (e.clientX - b.left) / b.width * W; mouse.y = (e.clientY - b.top) / b.height * H;
+});
+canvas.addEventListener('pointerleave', () => { mouse.x = mouse.y = -1; });
+
+// ---- Audio: sem som neste protótipo; o mudo existe e fica pronto ---------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    const AC = window.GAME_AUDIO ? null : (window.AudioContext || window.webkitAudioContext);
+    const ac = window.GAME_AUDIO || (AC ? new AC() : null);
+    if (!ac) return;
+    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+    out.connect(ac.destination); audio = { ac, out };
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+addEventListener('tune', () => setMuted(muted));
+
+// ---- Dados do jogo ------------------------------------------------------------------------
+const COL = {
+  floor: '#2b2a33', floor2: '#2f2e39', line: '#232229', wall: '#1b1a21', wallLine: '#24232c',
+  iron: '#5a5f6b', ironD: '#3b3e48', brass: '#b08a3e', wood: '#6b4a2a', woodD: '#4d3520',
+  rune: '#5fd4d0', runeV: '#b07cf0', stamp: '#a33a3a', ink: '#e9e6dc', dim: '#8f8d99', gold: '#e8c870',
+  bad: '#d86a5a', good: '#7fcf7f',
+};
+const ITEMS = [
+  { id: 'c1', nome: 'Corpo Remendado', fam: 'parte', cost: () => tune.c1_cost, eff: () => `vida ${tune.c1_hp}, dano ${tune.c1_dmg}` },
+  { id: 'c2', nome: 'Corpo Reforçado', fam: 'parte', cost: () => tune.c2_cost, eff: () => `vida ${tune.c2_hp}, dano ${tune.c2_dmg}` },
+  { id: 'r1', nome: 'Runa Básica', fam: 'runa', cost: () => tune.r1_cost, eff: () => `dano x1,0; retorno x${tune.r1_ret.toFixed(1)}` },
+  { id: 'r2', nome: 'Runa Instável', fam: 'runa', cost: () => tune.r2_cost, eff: () => `dano x${tune.r2_min.toFixed(1)} a x${tune.r2_max.toFixed(1)}; retorno x${tune.r2_ret.toFixed(1)}` },
+  { id: 'e1', nome: 'Lâmina Enferrujada', fam: 'equip.', cost: () => tune.e1_cost, eff: () => `+${tune.e1_dmg} de dano` },
+  { id: 'e2', nome: 'Placa de Ferro', fam: 'equip.', cost: () => tune.e2_cost, eff: () => `+${tune.e2_hp} de vida` },
+];
+const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+const HK = [null,
+  { name: 'Caçador', hp: () => tune.h1_hp, dmg: () => tune.h1_dmg },
+  { name: 'Arqueiro', hp: () => tune.h2_hp, dmg: () => tune.h2_dmg },
+  { name: 'Brutamontes', hp: () => tune.h3_hp, dmg: () => tune.h3_dmg },
+];
+const FAIXAS = ['Em observação', 'Abaixo do esperado', 'Dentro do esperado', 'Destaque'];
+const RADIO = {
+  open: ['Bom dia, equipe! Um dia novo é uma verba nova. Sorriam: a Empresa está ouvindo.',
+    'Aqui é o Coach da Manhã! Hoje o seu melhor é o mínimo, e o mínimo é o nosso máximo!',
+    'De pé, campeões! Quem produz sem reclamar já está sendo reconhecido, em espírito.'],
+  win: ['A Empresa agradece o seu empenho com uma salva de palmas, que não será cobrada.',
+    'É isso aí! Sucesso é só persistência com boa iluminação. Parabéns, campeão!',
+    'Mais uma vitória! Lembrem-se: merecimento é um estado de espírito.'],
+  loss: ['Não foi uma derrota, foi um aprendizado de custo elevado! Levantem a cabeça!',
+    'Cair faz parte! Só não façam disso um hábito, que hábito sai caro.',
+    'Perder é vencer com o sinal trocado. A Empresa não confere o sinal.'],
+};
+const RH = {
+  notif: 'Há espaço para melhorar. Bastante espaço.',
+  elogio: 'Excelente trabalho. Considere-se remunerado.',
+  neutra: 'Sua atuação está dentro do esperado. A Empresa registra que isso é o esperado.',
+  formal: 'Sua atuação de hoje abriu novas oportunidades de desenvolvimento. A Empresa não cobrará por elas.',
+  demissao: 'Faltou verba no meio do expediente e o RH recomenda a sua demissão. O pedido ficou sem assinatura: o dia será refeito, e a Empresa fingirá que este não aconteceu.',
+};
+
+// ---- Estações e colisão -------------------------------------------------------------------
+const ST = {
+  depot: { name: 'Depósito', x: 36, y: 150, w: 72, h: 48 },
+  bench: { name: 'Bancada', x: 250, y: 80, w: 100, h: 40 },
+  arena: { name: 'Arena', x: 466, y: 146, w: 108, h: 108 },
+  terminal: { name: 'Terminal', x: 300, y: 286, w: 24, h: 36 },
+};
+const solid = s => s === ST.arena ? { x: s.x + 14, y: s.y + 14, w: s.w - 28, h: s.h - 28 } : s;
+const SOLID = Object.values(ST).map(solid);
+function dist(px, py, b) {
+  const dx = Math.max(b.x - px, 0, px - (b.x + b.w)), dy = Math.max(b.y - py, 0, py - (b.y + b.h));
+  return Math.hypot(dx, dy);
+}
+function blocked(x, y) {
+  if (x < 8 || x > W - 8 || y < 70 || y > 332) return true;
+  for (const b of SOLID) if (x + 5 > b.x && x - 5 < b.x + b.w && y > b.y && y - 3 < b.y + b.h) return true;
+  return false;
+}
+
+// ---- Estado -------------------------------------------------------------------------------
+let scene, state;
+const DEV = () => tune.exibir_desenvolvimento > 0 || params.get('dev') === '1';
+function reset() {
+  seed = Number(params.get('seed')) || CONFIG.seed;
+  state = {
+    t: 0, score: 0, gained: '', mode: 'walk', day: 1, cash: 0, stock: {}, creature: null, rounds: 0,
+    indice: tune.ix_start, band: 2, dayBand: 2, loansToday: 0, loanTotal: 0, closing: false,
+    px: 320, py: 210, dir: 'down', walkT: 0, moving: false, near: null, hover: null, sel: 0,
+    pick: [0, 0, 0], note: '', confirm: false, stuckT: 0, arena: 'ready', fight: null, wave: [],
+    radio: { text: '', t: 0 }, lastRadio: '', recado: 'A Empresa agradece a sua presença.', recadoT: 0,
+    hist: { redo: 0, loans: 0, warn: 0, incomplete: 0, falta: 0, wins: 0, losses: 0 }, snap: null, balanco: null,
+  };
+  startDay(false);
+}
+function startDay(redo) {
+  const s = state;
+  s.snap = { indice: s.indice, band: s.band, hist: { ...s.hist } };
+  s.cash = tune.budget; s.stock = { c1: 0, c2: 0, r1: 0, r2: 0, e1: 0, e2: 0 };
+  s.creature = null; s.rounds = 0; s.loansToday = 0; s.closing = false; s.balanco = null; s.stuckT = 0;
+  s.mode = 'walk'; s.arena = 'ready'; s.fight = null; s.note = ''; s.confirm = false; s.dayBand = s.band;
+  s.px = 320; s.py = 210; s.dir = 'down'; s.pick = [0, 0, 0];
+  genWave();
+  say('open');
+  s.recado = redo ? 'A Empresa fingirá que o dia anterior não aconteceu.' : `A Empresa liberou a verba do dia: ${tune.budget}. Não há de quê.`;
+  events.push({ type: 'day', day: s.day, redo });
+}
+function say(k) {
+  const l = RADIO[k]; let i;
+  do { i = Math.floor(rng() * l.length); } while (l.length > 1 && l[i] === state.lastRadio);
+  state.lastRadio = l[i]; state.radio = { text: l[i], t: tune.radioSecs };
+}
+function genWave() {
+  const s = state, n = 3;
+  const first = s.day === 1 && s.rounds === 0;
+  s.wave = [];
+  for (let i = 0; i < n; i++) {
+    let k = 1;
+    if (tune.varyWaves > 0 && !first) { const r = rng(); k = r < 0.45 ? 1 : r < 0.75 ? 2 : 3; }
+    s.wave.push(k);
+  }
+}
+function bandMin(b) { return b <= 0 ? -1 : tune['band' + b]; }
+function addIx(d) {
+  const s = state; s.indice = Math.max(0, Math.min(100, s.indice + d));
+  const old = s.band;
+  while (s.band > 0 && s.indice < bandMin(s.band)) s.band--;
+  while (s.band < 3 && s.indice >= bandMin(s.band + 1) + tune.bandMargin) s.band++;
+  if (s.band !== old) { // reação só ao mudar de faixa; nunca muda pontos, verba nem advertências
+    s.recado = 'RH: ' + (s.band > old ? RH.elogio : RH.notif); s.recadoT = 8;
+    events.push({ type: 'faixa', de: old, para: s.band });
+  }
+}
+function stockCount() { const s = state.stock; return { body: s.c1 + s.c2, rune: s.r1 + s.r2, eq: s.e1 + s.e2 }; }
+function inconclusive() {
+  const s = state; if (s.creature || s.rounds >= tune.rounds || s.closing) return false;
+  const c = stockCount();
+  const need = (c.body ? 0 : Math.min(tune.c1_cost, tune.c2_cost)) + (c.rune ? 0 : Math.min(tune.r1_cost, tune.r2_cost));
+  return s.cash < need;
+}
+function loanAllowed() {
+  const s = state;
+  if (s.day <= tune.loanUnlimitedDays) return true;
+  return s.day <= tune.loanLimitedUntil && s.loansToday < 1;
+}
+function incompleteAllowed() { return state.day >= tune.incompleteFrom && state.day <= tune.incompleteTo; }
+
+// ---- Desenho: figuras em pixel art ------------------------------------------------------------
+const GOB_PAL = { g: '#7fb54f', d: '#4f7f35', e: '#6aa043', k: '#14110f', a: '#9b7b52', w: '#f0efe6', b: '#4a3326' };
+const GOB = {
+  down: ['e..gggggg..e', 'eeggggggggee', 'eggkggggkgge', '.egggggggge.', '..ggdddggg..', '..aaaaaaaa..', '.gaaaaaawag.', '.gaaaaaaaag.', '..aaaaaaaa..', '..aaaaaaaa..', '..aaaaaaaa..'],
+  up: ['e..gggggg..e', 'eeggggggggee', 'eggggggggdge', '.egggggggge.', '..gggggggg..', '..aaaaaaaa..', '.gaaaaaaaag.', '.gaaaaaaaag.', '..aaaaaaaa..', '..aaaaaaaa..', '..aaaaaaaa..'],
+  side: ['...gggggg.e.', '..gggggggge.', '..ggggggkgg.', '..ggggggggg.', '...ggdddgg..', '...aaaaaa...', '..gaaaaaag..', '..gaaaaaag..', '...aaaaaa...', '...aaaaaa...', '...aaaaaa...'],
+};
+const FEET = { a: ['..gg....gg..', '..bb....bb..'], b: ['...gg..gg...', '...bb..bb...'], sa: ['...gg..gg...', '...bb..bb...'], sb: ['....gggg....', '....bbbb....'] };
+function blit(rows, pal, x, y, flip, sc = 1) {
+  rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) {
+      const c = row[i]; if (c === '.') continue;
+      const xi = flip ? row.length - 1 - i : i;
+      R(x + xi * sc, y + j * sc, sc, sc, pal[c]);
+    }
+  });
+}
+function goblin(x, y, dir, frame, walking, sc = 2) { // pés em (x, y); 2x: ocupa uma célula da grade
+  const rows = dir === 'down' ? GOB.down : dir === 'up' ? GOB.up : GOB.side;
+  const side = dir === 'left' || dir === 'right';
+  const feet = side ? (walking && frame ? FEET.sb : FEET.sa) : (walking && frame ? FEET.b : FEET.a);
+  const flip = dir === 'left';
+  const ox = x - 6 * sc, oy = y - 13 * sc;
+  blit(rows, GOB_PAL, ox, oy, flip, sc);
+  blit(feet, GOB_PAL, ox, oy + rows.length * sc, flip, sc);
+}
+function mark(x, y, c = COL.stamp) { // a marca da Empresa: sem nome, sem letras
+  [[3, 0], [2, 1], [4, 1], [1, 2], [5, 2], [0, 3], [6, 3], [1, 4], [5, 4], [2, 5], [4, 5], [3, 6], [3, 3]].forEach(([i, j]) => R(x + i, y + j, 1, 1, c));
+}
+function creature(x, y, c, t, m = 1, flash = 0) { // c: {body, rune, eq}; pés em (x, y)
+  const r = (dx, dy, w, h, col) => R(m > 0 ? x + dx : x - dx - w, y + dy, w, h, flash > 0 ? '#ffffff' : col);
+  const rc = c.rune === 'r2' ? COL.runeV : COL.rune;
+  const glow = (Math.floor(t * 4) % 2) ? rc : '#ffffff';
+  if (c.body === 'c1') {
+    r(-5, -5, 3, 5, '#6f7c63'); r(2, -5, 3, 5, '#6f7c63');
+    r(-5, -11, 10, 7, '#8c9b7c'); r(-3, -10, 3, 3, '#a58e6c'); r(1, -8, 3, 3, '#6c7f93'); r(0, -11, 1, 7, '#2a2a2a');
+    r(-8, -10, 3, 6, '#8c9b7c'); r(5, -10, 3, 6, '#8c9b7c');
+    r(-4, -17, 8, 6, '#9aa98a'); r(-3, -15, 2, 2, rc); r(1, -15, 2, 2, rc); r(-1, -12, 2, 1, '#2a2a2a');
+    r(-1, -8, 2, 2, glow);
+  } else {
+    r(-6, -6, 5, 6, '#5d6672'); r(1, -6, 5, 6, '#5d6672');
+    r(-7, -16, 14, 10, '#7d8a74'); r(-2, -15, 4, 3, '#a58e6c'); r(0, -16, 1, 10, '#2a2a2a');
+    r(-10, -19, 5, 5, '#8b919d'); r(5, -19, 5, 5, '#8b919d');
+    r(-10, -14, 3, 9, '#7d8a74'); r(7, -14, 3, 9, '#7d8a74');
+    r(-4, -24, 8, 7, '#8f9e84'); r(-4, -24, 8, 2, '#6c717c'); r(-3, -21, 2, 2, rc); r(1, -21, 2, 2, rc);
+    r(-1, -11, 2, 2, glow);
+  }
+  if (c.eq === 'e1') { const hx = c.body === 'c2' ? 11 : 8; r(hx, -22, 2, 13, '#b9bec9'); r(hx, -16, 2, 2, '#8a4a2a'); r(hx - 1, -9, 4, 2, '#6b4a2a'); }
+  if (c.eq === 'e2') { r(-4, c.body === 'c2' ? -14 : -11, 8, 6, '#7b8190'); r(-3, c.body === 'c2' ? -13 : -10, 1, 1, '#c0c4cc'); r(2, c.body === 'c2' ? -13 : -10, 1, 1, '#c0c4cc'); }
+}
+function hunter(x, y, kind, flash = 0) { // olham para a esquerda; pés em (x, y)
+  const r = (dx, dy, w, h, col) => R(x + dx, y + dy, w, h, flash > 0 ? '#ffffff' : col);
+  if (kind === 1) { // Caçador: chapéu largo e tocha
+    r(-4, -4, 3, 4, '#3a3a44'); r(1, -4, 3, 4, '#3a3a44');
+    r(-5, -13, 10, 9, '#7a3b2e'); r(-3, -9, 6, 1, '#5a2a22');
+    r(-3, -18, 6, 5, '#d9b08c'); r(-2, -16, 1, 1, '#14110f'); r(1, -16, 1, 1, '#14110f');
+    r(-7, -19, 14, 2, '#3b2a1c'); r(-4, -23, 8, 4, '#3b2a1c');
+    r(-9, -17, 2, 12, '#6b4a2a'); r(-10, -21, 4, 4, '#f0a030'); r(-9, -22, 2, 2, '#ffe080');
+  } else if (kind === 2) { // Arqueiro: capuz triangular e arco
+    r(-2, -4, 2, 4, '#2a3a30'); r(1, -4, 2, 4, '#2a3a30');
+    r(-4, -14, 9, 10, '#2f5a3c'); r(-5, -9, 11, 5, '#2f5a3c');
+    r(-2, -19, 5, 5, '#d9b08c'); r(-1, -17, 1, 1, '#14110f');
+    r(-1, -26, 3, 2, '#2f5a3c'); r(-2, -24, 5, 2, '#2f5a3c'); r(-3, -22, 7, 3, '#2f5a3c');
+    r(-9, -20, 1, 14, '#6b4a2a'); r(-8, -22, 2, 2, '#6b4a2a'); r(-8, -6, 2, 2, '#6b4a2a'); r(-7, -21, 1, 14, '#c8c4b0');
+  } else { // Brutamontes: largo, elmo com chifres e machado
+    r(-7, -5, 5, 5, '#3a3a44'); r(2, -5, 5, 5, '#3a3a44');
+    r(-9, -18, 18, 13, '#4a4f58'); r(-9, -18, 18, 3, '#6c717c'); r(-2, -14, 4, 4, '#2f333b');
+    r(-4, -25, 8, 7, '#6c717c'); r(-3, -22, 6, 2, '#14110f'); r(-6, -27, 2, 4, '#c8c4b0'); r(4, -27, 2, 4, '#c8c4b0');
+    r(-13, -26, 2, 24, '#6b4a2a'); r(-17, -27, 6, 6, '#b9bec9'); r(-17, -25, 2, 2, '#8a4a2a');
+  }
+}
+function radioBox(x, y, on, t) {
+  R(x, y, 22, 14, COL.wood); R(x, y, 22, 2, COL.woodD); R(x + 2, y + 4, 9, 8, COL.brass);
+  for (let i = 0; i < 4; i++) R(x + 3, y + 5 + i * 2, 7, 1, '#6b5320');
+  R(x + 14, y + 5, 5, 5, on && Math.floor(t * 4) % 2 ? COL.rune : '#2c6a68'); R(x + 14, y + 11, 5, 1, COL.brass);
+  R(x + 18, y - 6, 1, 6, COL.iron); R(x + 17, y - 7, 3, 1, COL.iron);
+}
+function crate(x, y, s) {
+  R(x, y, s, s, COL.wood); R(x, y, s, 2, '#80593a'); R(x, y + s - 2, s, 2, COL.woodD);
+  R(x, y, 2, s, COL.woodD); R(x + s - 2, y, 2, s, COL.woodD); R(x + 3, y + 3, s - 6, 1, COL.woodD);
+  mark(x + Math.floor(s / 2) - 3, y + Math.floor(s / 2) - 2);
+}
+function discFill(cx, cy, rad, col) { for (let j = -rad; j <= rad; j++) { const hw = Math.floor(Math.sqrt(rad * rad - j * j)); R(cx - hw, cy + j, hw * 2, 1, col); } }
+
+// ---- Mundo ------------------------------------------------------------------------------------
+function drawFloor() {
+  clear(COL.floor);
+  for (let j = 0; j < 14; j++) for (let i = 0; i < 27; i++) {
+    const h = (i * 7 + j * 13) % 5;
+    R(i * 24, 24 + j * 24, 24, 24, h === 0 ? COL.floor2 : COL.floor);
+    R(i * 24, 24 + j * 24, 24, 1, COL.line); R(i * 24, 24 + j * 24, 1, 24, COL.line);
+  }
+  R(0, 24, W, 40, COL.wall);
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 28; i++) R(i * 24 + (j % 2) * 12, 24 + j * 10, 1, 10, COL.wallLine);
+  for (let j = 1; j < 4; j++) R(0, 24 + j * 10, W, 1, COL.wallLine);
+  R(0, 62, W, 3, COL.iron);
+  mark(300, 30, '#6a2a2a'); mark(330, 30, '#6a2a2a'); // a marca da Empresa na parede
+}
+function drawDepot(b) {
+  crate(b.x, b.y + 8, 24); crate(b.x + 24, b.y + 8, 24); crate(b.x + 48, b.y + 8, 24);
+  crate(b.x + 6, b.y - 8, 24); crate(b.x + 34, b.y - 4, 20);
+}
+function drawBench(b) {
+  R(b.x, b.y + 12, b.w, 26, COL.iron); R(b.x, b.y + 12, b.w, 4, '#7b8190'); R(b.x + 4, b.y + 30, 8, 10, COL.ironD); R(b.x + b.w - 12, b.y + 30, 8, 10, COL.ironD);
+  R(b.x + 8, b.y + 2, 4, 10, COL.brass); R(b.x + 8, b.y, 10, 3, COL.brass); // martelo
+  R(b.x + 82, b.y + 4, 8, 8, COL.rune); R(b.x + 84, b.y + 2, 4, 2, COL.rune); // cristal de runa
+  if (state && state.creature) creature(b.x + 50, b.y + 14, state.creature, state.t, 1);
+}
+function drawArena(b) {
+  const cx = b.x + 54, cy = b.y + 54;
+  discFill(cx, cy, 54, COL.ironD); discFill(cx, cy, 48, '#4a4033'); discFill(cx, cy, 36, '#3f372c');
+  for (let a = 0; a < 16; a++) { const ang = a / 16 * Math.PI * 2; R(cx + Math.cos(ang) * 51 - 1, cy + Math.sin(ang) * 51 - 3, 2, 6, COL.iron); }
+  mark(cx - 3, cy - 3, '#5a4a38');
+}
+function drawTerminal(b, t) {
+  R(b.x, b.y + 10, b.w, 26, COL.iron); R(b.x + 2, b.y + 12, b.w - 4, 4, COL.ironD);
+  R(b.x + 2, b.y, b.w - 4, 12, COL.ironD);
+  const g = Math.floor(t * 2) % 2 ? '#7fe8e4' : COL.rune; R(b.x + 4, b.y + 2, b.w - 8, 8, g); R(b.x + 7, b.y + 4, 3, 1, '#14383a');
+  const bad = inconclusive();
+  R(b.x + 9, b.y + 18, 6, 4, bad ? (Math.floor(t * 3) % 2 ? '#e05040' : '#7a2a24') : '#3f9a5f');
+  mark(b.x + 8, b.y + 26, '#a33a3a');
+}
+function drawWorld() {
+  const s = state;
+  drawFloor();
+  radioBox(24, 34, s.radio.t > 0, s.t);
+  drawArena(ST.arena);
+  const items = [
+    { y: ST.depot.y + ST.depot.h, f: () => drawDepot(ST.depot) },
+    { y: ST.bench.y + ST.bench.h, f: () => drawBench(ST.bench) },
+    { y: ST.terminal.y + ST.terminal.h, f: () => drawTerminal(ST.terminal, s.t) },
+    { y: s.py, f: () => goblin(s.px, s.py, s.dir, Math.floor(s.walkT * 8) % 2, s.moving) },
+  ].sort((a, b) => a.y - b.y);
+  items.forEach(i => i.f());
+  const k = s.mode === 'walk' ? (s.near || s.hover) : null;
+  if (k) { // contorno + nome acima da estação
+    const b = ST[k], c = COL.gold;
+    R(b.x - 2, b.y - 2, b.w + 4, 1, c); R(b.x - 2, b.y + b.h + 1, b.w + 4, 1, c); R(b.x - 2, b.y - 2, 1, b.h + 4, c); R(b.x + b.w + 1, b.y - 2, 1, b.h + 4, c);
+    const label = b.name + (s.near === k ? '  [E]' : '');
+    text(label, b.x + b.w / 2, b.y - 8, 8, c);
+  }
+}
+
+// ---- HUD ----------------------------------------------------------------------------------------
+function hud() {
+  const s = state;
+  R(0, 0, W, 24, '#14131a'); R(0, 24, W, 1, COL.brass);
+  // área 1: verba com ícone
+  R(8, 7, 10, 10, COL.brass); R(10, 9, 6, 6, '#e8c870'); mark(10, 9, '#8a6a22');
+  text(`Verba ${s.cash}`, 24, 12, 10, COL.ink, 'left');
+  R(110, 4, 1, 16, COL.ironD);
+  // área 2: placar do dia
+  text(`Dia ${s.day} · Rodada ${Math.min(s.rounds + (s.creature || s.mode === 'arena' ? 1 : 1), tune.rounds)}/${tune.rounds}`, 118, 8, 8, COL.ink, 'left');
+  text(`Cota ${s.rounds}/${tune.rounds}  Meta +${tune.goal}`, 118, 18, 8, COL.dim, 'left');
+  if (DEV()) text(`Índice ${s.indice} (${FAIXAS[s.band]})`, 250, 18, 8, COL.gold, 'left');
+  R(300, 4, 1, 16, COL.ironD);
+  // área 3: recado da Empresa e comunicados do RH
+  const lines = wrap(s.recado, 66).slice(0, 2);
+  lines.forEach((l, i) => text(l, 306, 8 + i * 9, 8, s.recado.startsWith('RH') ? COL.gold : COL.ink, 'left'));
+  // legenda do rádio
+  R(0, 336, W, 24, '#14131a'); R(0, 336, W, 1, COL.brass);
+  if (s.radio.t > 0) {
+    radioBox(6, 345, true, s.t); 
+    text('RÁDIO COACH', 34, 345, 8, COL.gold, 'left');
+    text(s.radio.text, 34, 355, 8, COL.ink, 'left');
+  } else text('Aperte E perto de uma estação.', 8, 348, 8, COL.dim, 'left');
+}
+
+// ---- Telas (sobre o mundo) -----------------------------------------------------------------------
+function panel(x, y, w, h, title) {
+  R(x - 2, y - 2, w + 4, h + 4, '#0c0b10'); R(x, y, w, h, '#23222b');
+  R(x, y, w, 1, COL.brass); R(x, y + h - 1, w, 1, COL.brass); R(x, y, 1, h, COL.brass); R(x + w - 1, y, 1, h, COL.brass);
+  text(title, x + 10, y + 11, 10, COL.gold, 'left'); R(x + 8, y + 20, w - 16, 1, '#4a4858');
+}
+function itemIcon(id, x, y) {
+  if (id === 'c1') { R(x, y + 2, 10, 8, '#8c9b7c'); R(x + 2, y + 4, 3, 3, '#a58e6c'); R(x + 5, y, 1, 10, '#2a2a2a'); }
+  else if (id === 'c2') { R(x - 1, y + 2, 12, 9, '#7d8a74'); R(x - 2, y, 4, 4, '#8b919d'); R(x + 8, y, 4, 4, '#8b919d'); }
+  else if (id === 'r1' || id === 'r2') { const c = id === 'r1' ? COL.rune : COL.runeV; R(x + 4, y, 2, 10, c); R(x, y + 4, 10, 2, c); R(x + 2, y + 2, 6, 6, '#14383a'); R(x + 4, y + 4, 2, 2, c); }
+  else if (id === 'e1') { R(x + 4, y, 2, 8, '#b9bec9'); R(x + 4, y + 3, 2, 2, '#8a4a2a'); R(x + 1, y + 8, 8, 2, '#6b4a2a'); }
+  else { R(x, y + 1, 10, 9, '#7b8190'); R(x + 1, y + 2, 1, 1, '#c0c4cc'); R(x + 8, y + 2, 1, 1, '#c0c4cc'); }
+}
+function drawDepotScreen() {
+  const s = state; panel(60, 34, 520, 292, 'DEPÓSITO · verba da Empresa');
+  text('Item', 84, 56, 8, COL.dim, 'left'); text('Tipo', 250, 56, 8, COL.dim, 'left'); text('Custo', 316, 56, 8, COL.dim, 'left'); text('Efeito', 370, 56, 8, COL.dim, 'left'); text('Estoque', 530, 56, 8, COL.dim, 'center');
+  ITEMS.forEach((it, i) => {
+    const y = 72 + i * 28, sel = i === s.sel, can = s.cash >= it.cost();
+    if (sel) { R(70, y - 4, 500, 24, '#34323f'); R(70, y - 4, 2, 24, COL.gold); }
+    itemIcon(it.id, 80, y + 2);
+    text(it.nome, 96, y + 8, 8, can ? COL.ink : COL.dim, 'left'); text(it.fam, 250, y + 8, 8, COL.dim, 'left');
+    text(`${it.cost()}`, 316, y + 8, 8, can ? COL.gold : COL.bad, 'left'); text(it.eff(), 370, y + 8, 8, COL.ink, 'left');
+    text(`${s.stock[it.id]}`, 530, y + 8, 10, COL.ink);
+  });
+  text(`Verba: ${s.cash}`, 84, 252, 10, COL.gold, 'left');
+  if (s.note) text(s.note, 84, 272, 8, COL.bad, 'left');
+  text('W/S ou setas: escolher   Enter ou E: comprar   Esc: sair', 84, 306, 8, COL.dim, 'left');
+}
+function benchOptions(row) {
+  const s = state.stock;
+  if (row === 0) return ['c1', 'c2'].filter(k => s[k] > 0);
+  if (row === 1) return [null, ...['e1', 'e2'].filter(k => s[k] > 0)];
+  return ['r1', 'r2'].filter(k => s[k] > 0);
+}
+function benchPick() { return [0, 1, 2].map(r => { const o = benchOptions(r); return o[Math.min(state.pick[r], o.length - 1)]; }); }
+function stats(c) {
+  let hp = c.body === 'c1' ? tune.c1_hp : tune.c2_hp, dmg = c.body === 'c1' ? tune.c1_dmg : tune.c2_dmg;
+  if (c.eq === 'e1') dmg += tune.e1_dmg; if (c.eq === 'e2') hp += tune.e2_hp;
+  return { hp, dmg };
+}
+function waveText() { return state.wave.map(k => HK[k].name).join(', '); }
+function drawBenchScreen() {
+  const s = state; panel(60, 34, 520, 292, 'BANCADA · junção');
+  const names = ['Corpo', 'Equipamento', 'Runa'], pk = benchPick();
+  names.forEach((n, r) => {
+    const y = 66 + r * 36, sel = r === s.sel, id = pk[r];
+    if (sel) { R(70, y - 6, 280, 30, '#34323f'); R(70, y - 6, 2, 30, COL.gold); }
+    text(n, 82, y + 4, 8, COL.dim, 'left');
+    const label = id ? ITEM[id].nome : (r === 1 ? 'sem equipamento' : 'nenhum no estoque');
+    if (id) itemIcon(id, 82, y + 10);
+    text('<  ' + label + '  >', id ? 98 : 82, y + 16, 8, id || r === 1 ? COL.ink : COL.bad, 'left');
+  });
+  const ok = pk[0] && pk[2];
+  const prev = ok ? { body: pk[0], rune: pk[2], eq: pk[1] } : null;
+  R(380, 56, 180, 130, '#1a1920'); R(380, 56, 180, 1, COL.ironD);
+  if (prev) {
+    ctx.save(); ctx.translate(470, 150); ctx.scale(2, 2); creature(0, 0, prev, s.t, 1); ctx.restore();
+    const st = stats(prev); text(`vida ${st.hp}   dano ${st.dmg}`, 470, 170, 8, COL.ink);
+  } else text('falta corpo ou runa', 470, 120, 8, COL.dim);
+  text('Próxima onda: ' + waveText(), 84, 188, 8, COL.ink, 'left');
+  if (s.creature) text('A bancada já tem uma criatura. Solte-a na arena.', 84, 206, 8, COL.bad, 'left');
+  else text(ok ? 'Enter: montar a criatura' : 'Compre ao menos um corpo e uma runa no depósito.', 84, 206, 8, ok ? COL.good : COL.dim, 'left');
+  if (s.note) text(s.note, 84, 222, 8, COL.bad, 'left');
+  text('W/S: linha   A/D ou setas: trocar peça   Enter ou E: montar   Esc: sair', 84, 306, 8, COL.dim, 'left');
+}
+const HX = i => 370 + i * 56;
+function drawArenaScreen() {
+  const s = state, f = s.fight; panel(40, 32, 560, 296, `ARENA · rodada ${Math.min(s.rounds + 1, tune.rounds)} de ${tune.rounds}`);
+  discFill(320, 214, 96, COL.ironD); discFill(320, 214, 90, '#4a4033'); discFill(320, 214, 70, '#3f372c');
+  const cr = f ? f.cr : s.creature;
+  if (!cr) {
+    text('Nenhuma criatura na bancada.', 320, 130, 10, COL.dim);
+    text('Monte uma e volte.', 320, 146, 8, COL.dim);
+  } else {
+    const hs = f ? f.hs : s.wave.map(k => ({ kind: k, hp: HK[k].hp(), max: HK[k].hp(), flash: 0 }));
+    const alive = hs.filter(h => h.hp > 0);
+    const sc2 = (x, y, fn) => { ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(2, 2); fn(); ctx.restore(); };
+    if (!f || !f.done || f.win) sc2(230, 250, () => creature(0, 0, f ? f.cr : cr, s.t, 1, f ? f.crFlash : 0));
+    alive.forEach((h, i) => { const x = HX(i), y = 250 - (i % 2) * 10; sc2(x, y, () => hunter(0, 0, h.kind, h.flash)); R(x - 14, y - 64, 28, 4, '#400'); R(x - 14, y - 64, 28 * h.hp / h.max, 4, COL.bad); });
+    if (f) { R(206, 196, 48, 4, '#143'); R(206, 196, 48 * Math.max(0, f.cr.hp) / f.cr.max, 4, COL.good); }
+    if (f) f.fl.forEach(o => text(o.txt, o.x, o.y, 8, o.col));
+    if (!f) text(`Onda: ${waveText()}`, 320, 290, 8, COL.ink);
+    if (!f) text('Enter ou E: soltar a criatura   Esc: sair', 320, 308, 8, COL.dim);
+    if (f && !f.done) text(f.log, 320, 290, 8, COL.ink);
+    if (f && f.done) {
+      text(f.win ? 'VITÓRIA' : 'A criatura se perdeu', 320, 70, 10, f.win ? COL.good : COL.bad);
+      text(`Abates: ${f.kills}   Retorno: +${f.ret}`, 320, 86, 10, COL.gold);
+      text('Enter ou E: continuar', 320, 308, 8, COL.dim);
+    }
+  }
+}
+function drawTerminalScreen() {
+  const s = state; panel(60, 34, 520, 292, 'TERMINAL DE EXPEDIENTE');
+  const res = s.cash - tune.budget - s.loansToday * tune.loan;
+  text('Diretrizes do expediente', 84, 56, 8, COL.dim, 'left');
+  text(`${res >= 0 ? '[x]' : '[ ]'} Cobrir o budget (resultado >= 0)`, 84, 70, 8, res >= 0 ? COL.good : COL.ink, 'left');
+  text(`${s.rounds >= tune.rounds ? '[x]' : '[ ]'} Cota de produção: ${s.rounds}/${tune.rounds} rodadas`, 84, 82, 8, s.rounds >= tune.rounds ? COL.good : COL.ink, 'left');
+  text(`${res >= tune.goal ? '[x]' : '[ ]'} Meta de resultado (>= ${tune.goal})`, 84, 94, 8, res >= tune.goal ? COL.good : COL.ink, 'left');
+  text(`Resultado parcial: caixa ${s.cash} - budget ${tune.budget} - empréstimo ${s.loansToday * tune.loan} = ${res}`, 84, 112, 8, COL.ink, 'left');
+  const inc = inconclusive();
+  R(84, 126, 8, 8, inc ? '#e05040' : '#3f9a5f');
+  text(inc ? 'Verba inconclusiva: não cobre corpo e runa.' : 'Verba suficiente para a produção.', 98, 130, 8, inc ? COL.bad : COL.dim, 'left');
+  const opts = termOptions();
+  opts.forEach((o, i) => {
+    const y = 156 + i * 28, sel = i === s.sel;
+    if (sel) { R(70, y - 4, 500, 24, '#34323f'); R(70, y - 4, 2, 24, COL.gold); }
+    text(o.label, 84, y + 4, 8, o.ok ? COL.ink : COL.dim, 'left');
+    text(o.why, 84, y + 14, 8, o.ok ? COL.good : COL.dim, 'left');
+  });
+  if (s.confirm) text('Confirmar? Enter de novo para confirmar, Esc para voltar.', 84, 256, 8, COL.gold, 'left');
+  if (s.note) text(s.note, 84, 272, 8, COL.bad, 'left');
+  text('W/S: escolher   Enter ou E: usar   Esc: sair', 84, 306, 8, COL.dim, 'left');
+}
+function termOptions() {
+  const s = state, inc = inconclusive();
+  return [
+    { id: 'ponto', label: 'Bater ponto', ok: s.rounds >= tune.rounds, why: s.rounds >= tune.rounds ? 'Encerra o expediente e abre o balanço.' : `Só depois da última rodada (${s.rounds}/${tune.rounds}).` },
+    { id: 'loan', label: `Pedir empréstimo (${tune.loan})`, ok: inc && loanAllowed(), why: !inc ? 'Só com a verba inconclusiva.' : loanAllowed() ? 'Soma à verba; pesa no índice.' : 'A Empresa deixou de emprestar.' },
+    { id: 'incompleto', label: 'Encerrar expediente incompleto', ok: inc && incompleteAllowed(), why: !inc ? 'Só com a verba inconclusiva.' : incompleteAllowed() ? 'Fecha o dia sem a cota. Pesa muito no índice.' : 'Não há essa saída neste dia.' },
+  ];
+}
+function drawBalanco() {
+  const s = state, b = s.balanco; panel(60, 34, 520, 292, `BALANÇO · dia ${s.day}`);
+  if (b.kind === 'demissao') {
+    para(RH.demissao, 84, 76, 100, 8, COL.bad);
+    text('Demissão recomendada', 84, 56, 10, COL.bad, 'left');
+    text(`Caixa ${b.cash}   Budget ${tune.budget}   Resultado ${b.result}`, 84, 130, 8, COL.ink, 'left');
+    text('Enter: recomeçar o dia', 84, 306, 8, COL.gold, 'left');
+    return;
+  }
+  const rows = [
+    ['Caixa no fechamento', b.cash], ['Budget do dia', tune.budget], ['Empréstimo recebido', b.loan], ['Resultado do dia', b.result],
+  ];
+  rows.forEach((r, i) => { text(r[0], 84, 56 + i * 14, 8, COL.dim, 'left'); text(`${r[1]}`, 300, 56 + i * 14, 8, COL.ink, 'right'); });
+  text(`${b.cover ? '[x]' : '[ ]'} Cobrir o budget`, 84, 120, 8, b.cover ? COL.good : COL.bad, 'left');
+  text(`${b.cota ? '[x]' : '[ ]'} Cota de produção (${s.rounds}/${tune.rounds})`, 84, 132, 8, b.cota ? COL.good : COL.bad, 'left');
+  text(`${b.goal ? '[x]' : '[ ]'} Meta de resultado (>= ${tune.goal})`, 84, 144, 8, b.goal ? COL.good : COL.bad, 'left');
+  if (b.kind === 'incompleto') text('Encerramento incompleto registrado.', 84, 162, 8, COL.bad, 'left');
+  if (b.warn) text('Advertência: oportunidade de desenvolvimento.', 84, 162, 8, COL.bad, 'left');
+  para(`A Empresa recolhe a sobra e o estoque.${b.falta ? ` Falta de ${b.falta} registrada e coberta pela Empresa no budget de amanhã.` : ''}`, 84, 182, 100, 8, COL.ink);
+  if (b.rh) para('RH: ' + b.rh, 84, 214, 100, 8, COL.gold);
+  if (DEV()) text(`Índice ${s.indice} (${FAIXAS[s.band]})`, 84, 262, 8, COL.gold, 'left');
+  text(s.day >= tune.days ? 'Enter: encerrar o ciclo' : 'Enter: próximo dia', 84, 306, 8, COL.gold, 'left');
+}
+
+// ---- Lógica por modo ----------------------------------------------------------------------------
+const OKK = () => pressed('Enter') || pressed('KeyE') || pressed('Space');
+const UPK = () => pressed('ArrowUp') || pressed('KeyW');
+const DNK = () => pressed('ArrowDown') || pressed('KeyS');
+const LTK = () => pressed('ArrowLeft') || pressed('KeyA');
+const RTK = () => pressed('ArrowRight') || pressed('KeyD');
+function openStation(k) {
+  const s = state; s.sel = 0; s.note = ''; s.confirm = false;
+  if (k === 'depot') s.mode = 'depot';
+  else if (k === 'bench') { s.mode = 'bench'; s.pick = [0, 0, 0]; }
+  else if (k === 'arena') { s.mode = 'arena'; s.arena = 'ready'; s.fight = null; }
+  else s.mode = 'terminal';
+}
+function walkUpdate(dt) {
+  const s = state;
+  const dx = (down.has('ArrowRight') || down.has('KeyD') ? 1 : 0) - (down.has('ArrowLeft') || down.has('KeyA') ? 1 : 0);
+  const dy = (down.has('ArrowDown') || down.has('KeyS') ? 1 : 0) - (down.has('ArrowUp') || down.has('KeyW') ? 1 : 0);
+  s.moving = dx !== 0 || dy !== 0;
+  if (s.moving) {
+    const n = Math.hypot(dx, dy), v = tune.speed * dt;
+    const nx = s.px + dx / n * v, ny = s.py + dy / n * v;
+    if (!blocked(nx, s.py)) s.px = nx;
+    if (!blocked(s.px, ny)) s.py = ny;
+    if (dx) s.dir = dx > 0 ? 'right' : 'left'; else s.dir = dy > 0 ? 'down' : 'up';
+    s.walkT += dt;
+  }
+  let best = null, bd = tune.reach;
+  for (const k in ST) { const d = dist(s.px, s.py - 5, solid(ST[k])); if (d < bd) { bd = d; best = k; } }
+  s.near = best;
+  s.hover = null;
+  for (const k in ST) if (mouse.x >= ST[k].x && mouse.x <= ST[k].x + ST[k].w && mouse.y >= ST[k].y && mouse.y <= ST[k].y + ST[k].h) s.hover = k;
+  if (best && (pressed('KeyE') || pressed('Enter'))) openStation(best);
+  // verba inconclusiva sem saída: o dia fecha sozinho depois de um instante
+  if (inconclusive() && !loanAllowed() && !incompleteAllowed()) {
+    s.stuckT += dt; if (s.stuckT >= tune.demissaoDelay) closeDay('demissao');
+  } else s.stuckT = 0;
+}
+function depotUpdate() {
+  const s = state;
+  if (pressed('Escape')) { s.mode = 'walk'; return; }
+  if (UPK()) s.sel = (s.sel + ITEMS.length - 1) % ITEMS.length;
+  if (DNK()) s.sel = (s.sel + 1) % ITEMS.length;
+  if (OKK()) {
+    const it = ITEMS[s.sel];
+    if (s.rounds >= tune.rounds) s.note = 'Compra recusada: a última rodada já passou.';
+    else if (s.cash < it.cost()) s.note = 'Compra recusada: sem verba.';
+    else { s.cash -= it.cost(); s.stock[it.id]++; s.note = ''; events.push({ type: 'buy', id: it.id }); }
+  }
+}
+function benchUpdate() {
+  const s = state;
+  if (pressed('Escape')) { s.mode = 'walk'; return; }
+  if (UPK()) s.sel = (s.sel + 2) % 3;
+  if (DNK()) s.sel = (s.sel + 1) % 3;
+  const o = benchOptions(s.sel);
+  if (o.length) {
+    if (LTK()) s.pick[s.sel] = (Math.min(s.pick[s.sel], o.length - 1) + o.length - 1) % o.length;
+    if (RTK()) s.pick[s.sel] = (Math.min(s.pick[s.sel], o.length - 1) + 1) % o.length;
+  }
+  if (OKK()) {
+    const pk = benchPick();
+    if (s.creature) s.note = 'Já há uma criatura na bancada.';
+    else if (!pk[0] || !pk[2]) s.note = 'Falta corpo ou runa no estoque.';
+    else {
+      s.creature = { body: pk[0], rune: pk[2], eq: pk[1] || null };
+      s.stock[pk[0]]--; s.stock[pk[2]]--; if (pk[1]) s.stock[pk[1]]--;
+      s.note = ''; s.mode = 'walk'; s.recado = 'Criatura montada. A arena aguarda, com o mesmo entusiasmo de sempre.';
+      events.push({ type: 'montou' });
+    }
+  }
+}
+function arenaUpdate(dt) {
+  const s = state, f = s.fight;
+  if (!f) {
+    if (pressed('Escape')) { s.mode = 'walk'; return; }
+    if (s.creature && OKK()) startFight();
+    return;
+  }
+  f.fl = f.fl.filter(o => (o.t += dt) < 0.9); f.fl.forEach(o => { o.y -= 14 * dt; });
+  f.hs.forEach(h => { if (h.flash > 0) h.flash -= dt; }); if (f.crFlash > 0) f.crFlash -= dt;
+  if (!f.done) {
+    f.acc += dt;
+    while (f.acc >= tune.tick && !f.done) { f.acc -= tune.tick; turn(f); }
+  } else if (OKK()) collectFight();
+}
+function startFight() {
+  const s = state, c = s.creature, st = stats(c);
+  s.fight = {
+    cr: { ...c, hp: st.hp, max: st.hp, dmg: st.dmg, name: 'A criatura' }, crFlash: 0,
+    hs: s.wave.map(k => ({ kind: k, name: HK[k].name, hp: HK[k].hp(), max: HK[k].hp(), dmg: HK[k].dmg(), flash: 0 })),
+    acc: 0, done: false, win: false, kills: 0, ret: 0, fl: [], log: 'A luta começa.',
+  };
+  events.push({ type: 'luta', wave: s.wave.slice() });
+}
+function turn(f) {
+  const cr = f.cr, h = f.hs.find(x => x.hp > 0);
+  if (!h) { endFight(f, true); return; }
+  const mult = cr.rune === 'r2' ? tune.r2_min + rng() * (tune.r2_max - tune.r2_min) : 1;
+  const d = Math.max(1, Math.round(cr.dmg * mult)); h.hp = Math.max(0, h.hp - d); h.flash = 0.15;
+  f.log = `A criatura acerta ${h.name}: ${d}`;
+  f.fl.push({ txt: `-${d}`, x: HX(f.hs.filter(x => x.hp > 0).indexOf(h)), y: 180, t: 0, col: COL.gold });
+  if (h.hp <= 0) { f.kills++; f.log += ` (${h.name} cai)`; }
+  if (!f.hs.some(x => x.hp > 0)) { endFight(f, true); return; }
+  if (h.hp > 0) {
+    cr.hp = Math.max(0, cr.hp - h.dmg); f.crFlash = 0.15;
+    f.fl.push({ txt: `-${h.dmg}`, x: 230, y: 190, t: 0, col: COL.bad });
+    if (cr.hp <= 0) endFight(f, false);
+  }
+}
+function endFight(f, win) {
+  f.done = true; f.win = win;
+  const m = f.cr.rune === 'r2' ? tune.r2_ret : tune.r1_ret;
+  f.ret = Math.round((f.kills * tune.killReward + (win ? tune.winBonus : 0)) * m);
+}
+function collectFight() {
+  const s = state, f = s.fight;
+  s.cash += f.ret; s.rounds++; s.creature = null; s.fight = null;
+  addIx(f.win ? tune.ix_win : tune.ix_loss);
+  if (f.win) s.hist.wins++; else s.hist.losses++;
+  say(f.win ? 'win' : 'loss');
+  s.recado = `Retorno da arena: +${f.ret}.` + (s.rounds >= tune.rounds ? ' Cota cumprida: o terminal aguarda o ponto.' : '');
+  genWave();
+  s.mode = 'walk';
+  events.push({ type: 'rodada', win: f.win, ret: f.ret });
+}
+function terminalUpdate() {
+  const s = state, opts = termOptions();
+  if (pressed('Escape')) { if (s.confirm) s.confirm = false; else s.mode = 'walk'; return; }
+  if (UPK()) { s.sel = (s.sel + opts.length - 1) % opts.length; s.confirm = false; }
+  if (DNK()) { s.sel = (s.sel + 1) % opts.length; s.confirm = false; }
+  if (!OKK()) return;
+  const o = opts[s.sel]; s.note = '';
+  if (!o.ok) { s.note = o.why; s.confirm = false; return; }
+  if (o.id === 'loan') {
+    s.cash += tune.loan; s.loansToday++; s.hist.loans++;
+    addIx(s.day <= tune.loanUnlimitedDays ? tune.ix_loan1 : tune.ix_loan);
+    s.recado = `Empréstimo concedido: ${tune.loan}. A Empresa anotou, com carinho.`; events.push({ type: 'emprestimo' });
+  } else if (!s.confirm) s.confirm = true;
+  else { s.confirm = false; closeDay(o.id); }
+}
+function closeDay(kind) {
+  const s = state, loan = s.loansToday * tune.loan, result = s.cash - tune.budget - loan;
+  const b = { kind, cash: s.cash, loan, result, cover: result >= 0, cota: s.rounds >= tune.rounds, goal: result >= tune.goal, warn: false, falta: Math.max(0, -result), rh: '' };
+  if (kind === 'ponto') {
+    if (b.cover) addIx(tune.ix_cover);
+    if (b.goal) addIx(tune.ix_goal);
+    if (!b.cover) { b.warn = true; addIx(tune.ix_warn); s.hist.warn++; }
+    s.hist.falta += b.falta;
+  } else if (kind === 'incompleto') {
+    addIx(tune.ix_incomplete); s.hist.incomplete++; s.hist.falta += b.falta;
+  }
+  if (kind !== 'demissao') {
+    if (s.band !== s.dayBand) b.rh = s.band > s.dayBand ? RH.elogio : RH.formal;
+    else b.rh = s.band >= 2 ? RH.neutra : RH.formal;
+  }
+  s.balanco = b; s.closing = true; s.mode = 'balanco'; s.confirm = false;
+  events.push({ type: 'balanco', kind, result });
+}
+function balancoUpdate() {
+  const s = state, b = s.balanco;
+  if (!OKK()) return;
+  if (b.kind === 'demissao') { // o dia é refeito; índice e históricos voltam ao começo do dia
+    const sn = s.snap; s.indice = sn.indice; s.band = sn.band; s.hist = { ...sn.hist }; s.hist.redo++;
+    startDay(true);
+  } else if (s.day >= tune.days) {
+    s.gained = `${tune.days} dias de expediente concluídos`; scene = 'results';
+  } else { s.day++; startDay(false); }
+}
+const MODES = { walk: walkUpdate, depot: depotUpdate, bench: benchUpdate, arena: arenaUpdate, terminal: terminalUpdate, balanco: balancoUpdate };
+
+// ---- Scenes -----------------------------------------------------------------------------------
+const scenes = {
+  figures: {
+    update(dt) { state.t += dt; },
+    draw() {
+      clear('#14131a'); const t = state.t;
+      text('Figuras: cada tipo com a sua silhueta', W / 2, 12, 8, COL.ink);
+      const row1 = [
+        ['Goblin', x => goblin(x, 92, 'down', 0, false)],
+        ['Remendado', x => creature(x, 90, { body: 'c1', rune: 'r1', eq: null }, t)],
+        ['Reforçado', x => creature(x, 90, { body: 'c2', rune: 'r2', eq: null }, t)],
+        ['+Lâmina', x => creature(x, 90, { body: 'c1', rune: 'r1', eq: 'e1' }, t)],
+        ['+Placa', x => creature(x, 90, { body: 'c2', rune: 'r1', eq: 'e2' }, t)],
+        ['Caçador', x => hunter(x, 90, 1)],
+        ['Arqueiro', x => hunter(x, 90, 2)],
+        ['Brutamontes', x => hunter(x, 90, 3)],
+      ];
+      row1.forEach(([n, f], i) => { const x = 40 + i * 78; f(x); text(n, x, 110, 8, COL.ink); });
+      crate(60, 150, 24); radioBox(150, 156, true, t); mark(300, 160);
+      text('Caixote', 72, 192, 8, COL.ink); text('Rádio', 161, 192, 8, COL.ink); text('Marca', 303, 192, 8, COL.ink); text('Terminal', 412, 192, 8, COL.ink);
+      drawTerminal({ x: 400, y: 150, w: 24, h: 36 }, t);
+    },
+  },
+  title: {
+    update() { if (pressed('Enter') || pressed('Space')) { reset(); scene = 'play'; } },
+    draw() {
+      clear('#14131a'); R(0, 0, W, 4, COL.brass); R(0, H - 4, W, 4, COL.brass);
+      mark(W / 2 - 3, 36, COL.stamp);
+      text(TITLE, W / 2, 80, 20, COL.gold);
+      text('A Empresa está ouvindo.', W / 2, 104, 8, COL.dim);
+      goblin(W / 2 - 40, 164, 'down', 0, false); creature(W / 2 + 40, 160, { body: 'c2', rune: 'r2', eq: 'e1' }, state.t);
+      CONTROLS.forEach((c, i) => text(c, W / 2, 200 + i * 16, 8, COL.ink));
+      text('Enter para bater ponto (começar)', W / 2, 300, 10, COL.gold);
+    },
+  },
+  play: {
+    update(dt) {
+      if (state.mode === 'walk' && (pressed('KeyP') || pressed('Escape'))) { scene = 'pause'; return; }
+      state.t += dt;
+      if (state.radio.t > 0) state.radio.t -= dt;
+      if (state.recadoT > 0 && (state.recadoT -= dt) <= 0 && state.recado.startsWith('RH')) state.recado = 'A Empresa agradece a sua presença.';
+      MODES[state.mode](dt);
+    },
+    draw() {
+      drawWorld();
+      const m = state.mode;
+      if (m === 'depot') drawDepotScreen(); else if (m === 'bench') drawBenchScreen(); else if (m === 'arena') drawArenaScreen();
+      else if (m === 'terminal') drawTerminalScreen(); else if (m === 'balanco') drawBalanco();
+      hud();
+    },
+  },
+  pause: {
+    update() { if (pressed('KeyP') || pressed('Escape')) scene = 'play'; },
+    draw() { scenes.play.draw(); R(0, 140, W, 70, '#000c'); text('Pausa', W / 2, 165, 20, COL.ink); text('P ou Esc: voltar ao expediente', W / 2, 192, 8, COL.dim); },
+  },
+  results: {
+    update() { if (pressed('Enter')) { reset(); scene = 'play'; } },
+    draw() {
+      const h = state.hist;
+      clear('#14131a'); R(0, 0, W, 4, COL.brass); mark(W / 2 - 3, 30);
+      text('Ciclo de avaliação concluído', W / 2, 62, 16, COL.gold);
+      text(state.gained, W / 2, 86, 8, COL.ink);
+      [`Rodadas vencidas: ${h.wins}   perdidas: ${h.losses}`, `Empréstimos: ${h.loans}   advertências: ${h.warn}   encerramentos incompletos: ${h.incomplete}`,
+        `Dias refeitos: ${h.redo}   falta coberta pela Empresa: ${h.falta}`].forEach((l, i) => text(l, W / 2, 130 + i * 16, 8, COL.ink));
+      if (DEV()) text(`Índice final ${state.indice} (${FAIXAS[state.band]})`, W / 2, 186, 8, COL.gold);
+      para('A Empresa agradece o seu período. Considere-se remunerado.', 150, 230, 80, 8, COL.dim);
+      text('Enter: bater ponto de novo', W / 2, 300, 10, COL.gold);
+    },
+  },
+};
+
+// ---- Loop: fixed step, frame time clamped ---------------------------------------------
+function step() {
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
+  scenes[scene].update(STEP); hit.clear();
+}
+let last, acc = 0, ALPHA = 1;
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now;
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP;
+  drawFrame();
+}
+function drawFrame() { scenes[scene].draw(); }
+function frame() { tick(); requestAnimationFrame(frame); }
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+// ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; },
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame(); }
+  },
+};
+
+reset();
+scene = params.get('scene') || 'title';
+last = clock.now();
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>
