@@ -3,11 +3,13 @@
 ## In your words
 "utilize a ficha-incremento como base" → `game-necromancia-corporativa/ARTEFATO/_logs/discovery/ficha-incremento-v1.1.md`, a fonte de verdade das regras, dos números e do tom.
 
+After play: "a mecanica toda esta fluida, porem a movimentaçao acredito que podemos substituir por uma mecanica point and click onde o personagem se move para os pontos da tela em que ele clicar e ao clicar em uma estaçao ele interagem com ela"
+
 **Pitch:** Um goblin auxiliar de produção monta criaturas reanimadas com a verba da Empresa, solta-as numa arena onde lutam sozinhas e fecha um expediente de cinco rodadas sem ficar sem verba. A Empresa é educada demais para ser honesta.
 
 **Genre:** management-tycoon + auto-battler (com montagem de criaturas na bancada)
 
-**Controls:** WASD ou setas para andar, E para interagir, Esc para fechar a tela. O mouse só destaca as estações.
+**Controls:** point and click. Clique no chão e o goblin anda até lá; clique numa estação e ele vai até ela e usa. Nas telas: W/S e setas escolhem, Enter ou E confirma, Esc fecha.
 
 **Question:** A tensão de risco existe? Com a receita segura (Corpo Reforçado + Runa Instável + Lâmina) sempre vencendo, o dia vira rotina sem decisão? *(hipótese 2 da ficha)*
 
@@ -21,7 +23,7 @@
 - View: 2D · Camera: visão superior fixa (`static`, tudo cabe na janela)
 
 ## First minute
-O goblin acorda no pátio com a verba de 100 e o rádio dizendo "Bom dia, equipe!". Ele anda até o depósito e compra um corpo e uma runa. Na bancada, junta as peças e vê a criatura ganhar forma. Na arena, solta a criatura contra três caçadores e assiste à luta automática. O retorno cai na verba, e o rádio comenta a vitória ou a derrota. O primeiro gancho acontece aqui: a runa instável pode render muito mais ou muito menos que o previsto.
+O goblin acorda no pátio com a verba de 100 e o rádio dizendo "Bom dia, equipe!". Ele clica no depósito, o goblin anda até lá e a tela abre; ele compra um corpo e uma runa. Na bancada, junta as peças e vê a criatura ganhar forma. Na arena, solta a criatura contra três caçadores e assiste à luta automática. O retorno cai na verba, e o rádio comenta a vitória ou a derrota. O primeiro gancho acontece aqui: a runa instável pode render muito mais ou muito menos que o previsto.
 
 ## Challenge
 A pressão chega na rodada 3 a 5 do Dia 1, quando a verba não cobre mais corpo e runa baratos. No Dia 2 o empréstimo acaba. A partir do Dia 6 a demissão recomendada refaz o dia. Perder uma luta custa a criatura e quase nada no índice. Ficar sem verba é o que dói.
@@ -43,6 +45,7 @@ A pressão chega na rodada 3 a 5 do Dia 1, quando a verba não cobre mais corpo 
 - [ ] Índice de eficiência oculto, com comunicados do RH nas quatro faixas
 - [x] Rádio coach, com legenda e frases de abertura, vitória e derrota (thin stand-in)
 - [x] Variação de caçadores por rodada, para testar a hipótese 2 (thin stand-in)
+- [x] Movimento point and click: clicar no chão anda até o ponto; clicar numa estação anda até ela e usa
 
 ## Your systems
 - economia aberta com budget fixo · in the slice
@@ -50,9 +53,10 @@ A pressão chega na rodada 3 a 5 do Dia 1, quando a verba não cobre mais corpo 
 - índice de eficiência e RH · in the slice
 - rádio coach · thin stand-in
 - variação de ondas de caçadores · thin stand-in *(guessed)*
+- movimento point and click · in the slice
 
 ## Keep
--
+- a mecânica toda está fluida: compra, montagem, luta e expediente *(you said)*
 
 ## Avoid
 - A palavra "demissão definitiva": não existe demissão definitiva.

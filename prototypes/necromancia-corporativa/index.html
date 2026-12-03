@@ -30,7 +30,7 @@ const W = 640, H = 360;         // logical size: pixel art 640x360, grade de 24 
 const PIXEL = true;             // whole-number scale, no smoothing
 const FONT = 'Consolas, "Courier New", monospace';
 const TITLE = 'Necromancia Corporativa';
-const CONTROLS = ['WASD ou setas: andar', 'E ou Enter: interagir', 'Esc: fechar a tela / pausa', 'M: mudo (sem som neste protótipo)'];
+const CONTROLS = ['Clique no chão: o goblin anda até lá', 'Clique numa estação: ele vai até ela e usa', 'Nas telas: W/S e setas escolhem, Enter ou E confirma, Esc sai', 'P ou Esc: pausa'];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 let seed;
 function rng() { // mulberry32; every gameplay random call reads this, never Math.random
@@ -88,6 +88,11 @@ canvas.addEventListener('pointermove', e => { // o mouse só destaca; nunca acio
   mouse.x = (e.clientX - b.left) / b.width * W; mouse.y = (e.clientY - b.top) / b.height * H;
 });
 canvas.addEventListener('pointerleave', () => { mouse.x = mouse.y = -1; });
+const clicks = []; // cliques do mouse em coordenadas lógicas; o jogo os consome na própria etapa
+addEventListener('pointerdown', e => { // na janela: um clique fora da tela do jogo também conta
+  const b = canvas.getBoundingClientRect();
+  clicks.push({ x: (e.clientX - b.left) / b.width * W, y: (e.clientY - b.top) / b.height * H });
+});
 
 // ---- Audio: sem som neste protótipo; o mudo existe e fica pronto ---------------------------
 let audio = null, muted = false;
@@ -164,6 +169,72 @@ function blocked(x, y) {
   return false;
 }
 
+// ---- Point and click: caminho em volta dos obstáculos -----------------------------------------
+const GR = 6, NC = 105, NR = 44; // grade de navegação de 6 px sobre a área andável
+const cellX = c => 8 + c * GR, cellY = r => 70 + r * GR;
+let NAV = null;
+function navGrid() {
+  if (!NAV) { NAV = new Uint8Array(NC * NR); for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) NAV[r * NC + c] = blocked(cellX(c), cellY(r)) ? 0 : 1; }
+  return NAV;
+}
+function heap() {
+  const a = [];
+  return {
+    push(k, v) { a.push([k, v]); let i = a.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (a[p][0] <= a[i][0]) break; [a[p], a[i]] = [a[i], a[p]]; i = p; } },
+    pop() {
+      const t = a[0], l = a.pop();
+      if (a.length) { a[0] = l; let i = 0; for (;;) { let m = i; const L = 2 * i + 1, Q = L + 1; if (L < a.length && a[L][0] < a[m][0]) m = L; if (Q < a.length && a[Q][0] < a[m][0]) m = Q; if (m === i) break; [a[m], a[i]] = [a[i], a[m]]; i = m; } }
+      return t;
+    },
+    get size() { return a.length; },
+  };
+}
+function search(sx, sy) { // menor custo da posição até cada célula andável
+  const g = navGrid(), cost = new Float32Array(NC * NR).fill(Infinity), prev = new Int32Array(NC * NR).fill(-1);
+  let start = -1, bd = Infinity;
+  for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) if (g[r * NC + c]) { const d = Math.hypot(cellX(c) - sx, cellY(r) - sy); if (d < bd) { bd = d; start = r * NC + c; } }
+  const h = heap(); cost[start] = 0; h.push(0, start);
+  while (h.size) {
+    const [k, i] = h.pop(); if (k > cost[i]) continue;
+    const c = i % NC, r = (i / NC) | 0;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      const nc = c + dc, nr = r + dr; if (nc < 0 || nr < 0 || nc >= NC || nr >= NR || !g[nr * NC + nc]) continue;
+      if (dr && dc && (!g[r * NC + nc] || !g[nr * NC + c])) continue; // não corta quina de obstáculo
+      const j = nr * NC + nc, nk = k + (dr && dc ? 1.414 : 1);
+      if (nk < cost[j]) { cost[j] = nk; prev[j] = i; h.push(nk, j); }
+    }
+  }
+  return { cost, prev, start };
+}
+function los(x0, y0, x1, y1) {
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 3);
+  for (let i = 1; i <= n; i++) if (blocked(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false;
+  return true;
+}
+function pathTo(res, goal, fx, fy, exact) { // da célula goal de volta até o início, alisado
+  const cells = []; for (let i = goal; i !== -1 && i !== res.start; i = res.prev[i]) cells.push({ x: cellX(i % NC), y: cellY((i / NC) | 0) });
+  cells.reverse();
+  if (exact && cells.length && !blocked(exact.x, exact.y) && los(cells[cells.length - 1].x, cells[cells.length - 1].y, exact.x, exact.y)) cells.push({ x: exact.x, y: exact.y });
+  const out = []; let cur = { x: fx, y: fy }, i = 0;
+  while (i < cells.length) { let j = cells.length - 1; while (j > i && !los(cur.x, cur.y, cells[j].x, cells[j].y)) j--; out.push(cells[j]); cur = cells[j]; i = j + 1; }
+  return out;
+}
+function planFloor(px, py, tx, ty) {
+  const res = search(px, py); let best = -1, bd = Infinity;
+  for (let i = 0; i < NC * NR; i++) if (res.cost[i] < Infinity) { const d = Math.hypot(cellX(i % NC) - tx, cellY((i / NC) | 0) - ty); if (d < bd) { bd = d; best = i; } }
+  return best < 0 ? null : pathTo(res, best, px, py, { x: tx, y: ty });
+}
+function planStation(px, py, k) { // a célula mais barata de alcançar de onde a estação está ao alcance
+  const res = search(px, py), box = solid(ST[k]); let best = -1, bc = Infinity;
+  for (let i = 0; i < NC * NR; i++) if (res.cost[i] < bc && dist(cellX(i % NC), cellY((i / NC) | 0) - 5, box) <= tune.reach - 6) { bc = res.cost[i]; best = i; }
+  return best < 0 ? null : pathTo(res, best, px, py, null);
+}
+function stationAt(x, y) {
+  for (const k in ST) { const b = ST[k]; if (x >= b.x - 3 && x <= b.x + b.w + 3 && y >= b.y - 3 && y <= b.y + b.h + 3) return k; }
+  return null;
+}
+
 // ---- Estado -------------------------------------------------------------------------------
 let scene, state;
 const DEV = () => tune.exibir_desenvolvimento > 0 || params.get('dev') === '1';
@@ -172,7 +243,7 @@ function reset() {
   state = {
     t: 0, score: 0, gained: '', mode: 'walk', day: 1, cash: 0, stock: {}, creature: null, rounds: 0,
     indice: tune.ix_start, band: 2, dayBand: 2, loansToday: 0, loanTotal: 0, closing: false,
-    px: 320, py: 210, dir: 'down', walkT: 0, moving: false, near: null, hover: null, sel: 0,
+    px: 320, py: 210, dir: 'down', walkT: 0, moving: false, path: [], goal: null, marker: null, near: null, hover: null, sel: 0,
     pick: [0, 0, 0], note: '', confirm: false, stuckT: 0, arena: 'ready', fight: null, wave: [],
     radio: { text: '', t: 0 }, lastRadio: '', recado: 'A Empresa agradece a sua presença.', recadoT: 0,
     hist: { redo: 0, loans: 0, warn: 0, incomplete: 0, falta: 0, wins: 0, losses: 0 }, snap: null, balanco: null,
@@ -185,7 +256,7 @@ function startDay(redo) {
   s.cash = tune.budget; s.stock = { c1: 0, c2: 0, r1: 0, r2: 0, e1: 0, e2: 0 };
   s.creature = null; s.rounds = 0; s.loansToday = 0; s.closing = false; s.balanco = null; s.stuckT = 0;
   s.mode = 'walk'; s.arena = 'ready'; s.fight = null; s.note = ''; s.confirm = false; s.dayBand = s.band;
-  s.px = 320; s.py = 210; s.dir = 'down'; s.pick = [0, 0, 0];
+  s.px = 320; s.py = 210; s.dir = 'down'; s.pick = [0, 0, 0]; s.path = []; s.goal = null; s.marker = null;
   genWave();
   say('open');
   s.recado = redo ? 'A Empresa fingirá que o dia anterior não aconteceu.' : `A Empresa liberou a verba do dia: ${tune.budget}. Não há de quê.`;
@@ -365,11 +436,12 @@ function drawWorld() {
     { y: s.py, f: () => goblin(s.px, s.py, s.dir, Math.floor(s.walkT * 8) % 2, s.moving) },
   ].sort((a, b) => a.y - b.y);
   items.forEach(i => i.f());
-  const k = s.mode === 'walk' ? (s.near || s.hover) : null;
+  if (s.marker) { const m = s.marker, c = Math.floor(m.t * 6) % 2 ? COL.gold : '#a98a3a'; R(m.x - 3, m.y - 3, 2, 2, c); R(m.x + 1, m.y - 3, 2, 2, c); R(m.x - 3, m.y + 1, 2, 2, c); R(m.x + 1, m.y + 1, 2, 2, c); }
+  const k = s.mode === 'walk' ? (s.hover || s.goal || s.near) : null;
   if (k) { // contorno + nome acima da estação
     const b = ST[k], c = COL.gold;
     R(b.x - 2, b.y - 2, b.w + 4, 1, c); R(b.x - 2, b.y + b.h + 1, b.w + 4, 1, c); R(b.x - 2, b.y - 2, 1, b.h + 4, c); R(b.x + b.w + 1, b.y - 2, 1, b.h + 4, c);
-    const label = b.name + (s.near === k ? '  [E]' : '');
+    const label = b.name;
     text(label, b.x + b.w / 2, b.y - 8, 8, c);
   }
 }
@@ -396,7 +468,7 @@ function hud() {
     radioBox(6, 345, true, s.t); 
     text('RÁDIO COACH', 34, 345, 8, COL.gold, 'left');
     text(s.radio.text, 34, 355, 8, COL.ink, 'left');
-  } else text('Aperte E perto de uma estação.', 8, 348, 8, COL.dim, 'left');
+  } else text('Clique no chão para andar; clique numa estação para usá-la.', 8, 348, 8, COL.dim, 'left');
 }
 
 // ---- Telas (sobre o mundo) -----------------------------------------------------------------------
@@ -559,23 +631,32 @@ function openStation(k) {
 }
 function walkUpdate(dt) {
   const s = state;
-  const dx = (down.has('ArrowRight') || down.has('KeyD') ? 1 : 0) - (down.has('ArrowLeft') || down.has('KeyA') ? 1 : 0);
-  const dy = (down.has('ArrowDown') || down.has('KeyS') ? 1 : 0) - (down.has('ArrowUp') || down.has('KeyW') ? 1 : 0);
-  s.moving = dx !== 0 || dy !== 0;
+  while (clicks.length) { // o clique anda até o ponto; numa estação, anda e usa
+    const c = clicks.shift(); if (c.y < 25 || c.y > 335) continue;
+    const k = stationAt(c.x, c.y);
+    if (k) {
+      if (dist(s.px, s.py - 5, solid(ST[k])) <= tune.reach) { s.path = []; s.goal = null; s.marker = null; openStation(k); return; }
+      const p = planStation(s.px, s.py, k); if (p) { s.path = p; s.goal = k; s.marker = null; }
+    } else {
+      const p = planFloor(s.px, s.py, c.x, c.y); if (p) { s.path = p; s.goal = null; s.marker = { x: c.x, y: c.y, t: 0 }; }
+    }
+  }
+  s.moving = s.path.length > 0;
   if (s.moving) {
-    const n = Math.hypot(dx, dy), v = tune.speed * dt;
-    const nx = s.px + dx / n * v, ny = s.py + dy / n * v;
-    if (!blocked(nx, s.py)) s.px = nx;
-    if (!blocked(s.px, ny)) s.py = ny;
-    if (dx) s.dir = dx > 0 ? 'right' : 'left'; else s.dir = dy > 0 ? 'down' : 'up';
+    const w = s.path[0], dx = w.x - s.px, dy = w.y - s.py, d = Math.hypot(dx, dy), v = tune.speed * dt;
+    if (d <= v) { s.px = w.x; s.py = w.y; s.path.shift(); } else { s.px += dx / d * v; s.py += dy / d * v; }
+    if (Math.abs(dx) > Math.abs(dy)) s.dir = dx > 0 ? 'right' : 'left'; else s.dir = dy > 0 ? 'down' : 'up';
     s.walkT += dt;
   }
+  if (s.marker) { s.marker.t += dt; if (!s.path.length) s.marker = null; }
   let best = null, bd = tune.reach;
   for (const k in ST) { const d = dist(s.px, s.py - 5, solid(ST[k])); if (d < bd) { bd = d; best = k; } }
   s.near = best;
   s.hover = null;
   for (const k in ST) if (mouse.x >= ST[k].x && mouse.x <= ST[k].x + ST[k].w && mouse.y >= ST[k].y && mouse.y <= ST[k].y + ST[k].h) s.hover = k;
-  if (best && (pressed('KeyE') || pressed('Enter'))) openStation(best);
+  canvas.style.cursor = s.hover ? 'pointer' : 'crosshair';
+  if (!s.path.length && s.goal) { const k = s.goal; s.goal = null; openStation(k); return; } // chegou: usa a estação
+  if (best && (pressed('KeyE') || pressed('Enter'))) { s.path = []; s.goal = null; s.marker = null; openStation(best); return; }
   // verba inconclusiva sem saída: o dia fecha sozinho depois de um instante
   if (inconclusive() && !loanAllowed() && !incompleteAllowed()) {
     s.stuckT += dt; if (s.stuckT >= tune.demissaoDelay) closeDay('demissao');
@@ -738,7 +819,7 @@ const scenes = {
     },
   },
   title: {
-    update() { if (pressed('Enter') || pressed('Space')) { reset(); scene = 'play'; } },
+    update() { if (pressed('Enter') || pressed('Space') || clicks.length) { clicks.length = 0; reset(); scene = 'play'; } },
     draw() {
       clear('#14131a'); R(0, 0, W, 4, COL.brass); R(0, H - 4, W, 4, COL.brass);
       mark(W / 2 - 3, 36, COL.stamp);
@@ -746,7 +827,7 @@ const scenes = {
       text('A Empresa está ouvindo.', W / 2, 104, 8, COL.dim);
       goblin(W / 2 - 40, 164, 'down', 0, false); creature(W / 2 + 40, 160, { body: 'c2', rune: 'r2', eq: 'e1' }, state.t);
       CONTROLS.forEach((c, i) => text(c, W / 2, 200 + i * 16, 8, COL.ink));
-      text('Enter para bater ponto (começar)', W / 2, 300, 10, COL.gold);
+      text('Enter ou clique para bater ponto (começar)', W / 2, 300, 10, COL.gold);
     },
   },
   play: {
@@ -755,6 +836,7 @@ const scenes = {
       state.t += dt;
       if (state.radio.t > 0) state.radio.t -= dt;
       if (state.recadoT > 0 && (state.recadoT -= dt) <= 0 && state.recado.startsWith('RH')) state.recado = 'A Empresa agradece a sua presença.';
+      if (state.mode !== 'walk') clicks.length = 0;
       MODES[state.mode](dt);
     },
     draw() {
@@ -766,7 +848,7 @@ const scenes = {
     },
   },
   pause: {
-    update() { if (pressed('KeyP') || pressed('Escape')) scene = 'play'; },
+    update() { clicks.length = 0; if (pressed('KeyP') || pressed('Escape')) scene = 'play'; },
     draw() { scenes.play.draw(); R(0, 140, W, 70, '#000c'); text('Pausa', W / 2, 165, 20, COL.ink); text('P ou Esc: voltar ao expediente', W / 2, 192, 8, COL.dim); },
   },
   results: {
