@@ -6,6 +6,7 @@
 After play: "a mecanica toda esta fluida, porem a movimentaçao acredito que podemos substituir por uma mecanica point and click onde o personagem se move para os pontos da tela em que ele clicar e ao clicar em uma estaçao ele interagem com ela"
 
 After play: "foi a movimentaçao e no momento a limitação nas mecanicas, para o prototipo esta bom mas para um mvp final o terminal tem que ser algo como um \"computador\" uma area de trabalho onde ele pode acessar o shopping e realizar as compras dos itens para montagem por la, um app de relatorio onde estao as metas e diretrizes para o dia bem como as estatisticas das rodadas, um app de emails onde o usuario pode receber menagens da empresa e interaçoes com o personagem do setor de coleta e etc. alem disso uma evoluçao no game design de lvls, as rodadas devem ter inimigos variados com estatisticas de força, resistencia e vulnerabilidade para assim fazer mais sentido o monter building antes de soltalo na arena, alem de tudo é interessante o desenvolvimento de mecanicas de interaçao na arena como apostas, action clicks e etc. Mas creio que precisamos desenvolver o game art antes de partir para a integraçao da lore e game design mais elaborado"
+After play: "realizei o teste e ficou muito bom, bem mais divertido. A dinamica de montagem é bem interessante na montagem e agora a economia fica muito mais dinamica tendo em vista que faz mais sentido os gastos. agora antes de implementar o terminal acho legal rodarmos um /design-system para implementar a mecanica de desmenbramos a bancada em estaçoes para que o game tenha um nivel de progressao entre os dias. entao o objetivo é ter estaçoes como a bancada de junmçao de partes, a bancada de ressureiçao onde as runas sao usadas para ressucitar os corpos montados, e essas duas seriam as bancadas base. Ao progredir os dias a empresa libera novos equipamentos para o seu setor como uma bancada de armamento para equipar itens e equipamentos nos monstros. Uma bancada de alquimia para criar poçoes que podem ser jogadas na arena para recuperar a vida e espectos dos monstros. uma bancada de forja onde voce pode craftar seus proprios itens com materias primas dropadas de caçadores e compradas no shopping adicionando dinamismo entre o crafting entre outras que podemos agregar. E no terminal tera um app de \"manutençao de bancadas\" que servira como uma arvore de habilidades só que para evoluir as bancadas, a cada vitoria voce ganha pontos de melhorias e pode evoluir em ate 3 niveis cada bancada liberando funcionalidades extras em cada uma. Alem disso é interessante possuir uma mecanica de layout de patio onde o player ao receber consegue posicionar as estaçoes pelo patio do seu setor como quiser e pode atravez de um app de planta no seu terminal escolher mudar a posiçao das bancadas pelo mapa (isso da um senso de liberdade e customizaçao para a gameplay podendo ate adicionar uma coletane de miscelaneas que o player pode coletar durante o seu progresso e decorar seu espaço)"
 
 **Pitch:** Um goblin auxiliar de produção monta criaturas reanimadas com a verba da Empresa, solta-as numa arena onde lutam sozinhas e fecha um expediente de cinco rodadas sem ficar sem verba. A Empresa é educada demais para ser honesta.
 
@@ -50,6 +51,7 @@ A pressão chega na rodada 3 a 5 do Dia 1, quando a verba não cobre mais corpo 
 - [x] Movimento point and click: clicar no chão anda até o ponto; clicar numa estação anda até ela e usa
 - [x] Criatura modular: torso, membros superiores e inferiores, cabeça, sobressalente, equipamento e runa (6 tipos de peça, runas Físico, Fogo, Gelo e Sombra com gatilhos) — `design/gdd/criatura.md`
 - [x] Inimigos com Vida, Força, Resistência, tipo de ataque, fraqueza e resistência (6 inimigos, ondas por tabela de dia e rodada) — `design/gdd/inimigos.md`
+- [x] Estações separadas: Junção (monta o corpo), Ressurreição (a runa reanima) e Armamento (Dia 2, equipamento), com minigame opcional de clique na Junção e na Ressurreição — `design/gdd/estacoes.md`
 
 ## Your systems
 - economia aberta com budget fixo · in the slice
@@ -59,9 +61,11 @@ A pressão chega na rodada 3 a 5 do Dia 1, quando a verba não cobre mais corpo 
 - variação de ondas de caçadores · thin stand-in *(guessed)*
 - movimento point and click · in the slice
 - criatura modular e inimigos com vulnerabilidade · in the slice *(from the GDDs)*
+- estações do pátio (Junção, Ressurreição, Armamento) e minigame opcional · in the slice *(from the GDDs)*
 
 ## Keep
 - a mecânica toda está fluida: compra, montagem, luta e expediente *(you said)*
+- a dinâmica de montagem é interessante e a economia ficou mais dinâmica porque os gastos fazem mais sentido *(you said)*
 
 ## Avoid
 - A palavra "demissão definitiva": não existe demissão definitiva.
@@ -70,6 +74,7 @@ A pressão chega na rodada 3 a 5 do Dia 1, quando a verba não cobre mais corpo 
 
 ## Out of scope
 - Apostas e venda de espólios: add it as a feature
+- Melhorias de estação em 3 níveis, app Manutenção de Bancadas, app Planta (layout do pátio), Alquimia, Forja e decoração: grow it
 - Terminal como computador com área de trabalho: shopping (compras), app de relatório (metas, diretrizes, estatísticas das rodadas) e app de emails (Empresa e colega da Coleta): grow it
 - Interação na arena (apostas, action clicks): add it as a feature
 - Game art de produção antes da lore e do game design elaborado: grow it

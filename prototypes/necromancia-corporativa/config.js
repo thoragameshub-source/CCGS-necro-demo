@@ -45,6 +45,15 @@ window.CONFIG = {
   e1_cost: v(20, 1, 80, 1), e1_dmg: v(3, 0, 20, 1),                                // Lâmina Enferrujada (+dano)
   e2_cost: v(20, 1, 80, 1), e2_hp: v(30, 0, 100, 5),                               // Placa de Ferro (+vida)
 
+  // ---- Estações (design/gdd/estacoes.md) ----
+  unlock_arm: v(2, 1, 5, 1),             // dia em que a Empresa libera o Armamento (equipamento só existe a partir daqui)
+  minigames: v(1, 0, 1, 1),              // 1 = Junção e Ressurreição têm o minigame opcional; 0 = tudo "normal"
+  mg_dur: v(3, 1, 6, 0.5),               // segundos até o minigame acabar sozinho (resultado normal)
+  mg_speed: v(0.9, 0.3, 3, 0.1),         // idas e voltas do marcador por segundo
+  mg_good: v(0.16, 0.05, 0.4, 0.01),     // meia largura da zona "bom" (fração da barra)
+  mg_great: v(0.05, 0.01, 0.2, 0.01),    // meia largura da zona "ótimo"
+  mg_bonus_good: v(0.05, 0, 0.5, 0.01), mg_bonus_great: v(0.10, 0, 0.5, 0.01), // bônus no efeito principal da estação
+
   // ---- Arena ----
   tick: v(0.6, 0.2, 1.5, 0.05),          // segundos por turno
   killReward: v(15, 0, 60, 1),           // moedas por caçador abatido

@@ -179,12 +179,16 @@ const RH = {
 // ---- Estações e colisão -------------------------------------------------------------------
 const ST = {
   depot: { name: 'Depósito', x: 36, y: 150, w: 72, h: 48 },
-  bench: { name: 'Bancada', x: 250, y: 80, w: 100, h: 40 },
+  bench: { name: 'Junção', x: 250, y: 80, w: 100, h: 40 },
+  resur: { name: 'Ressurreição', x: 372, y: 80, w: 84, h: 40 },
+  arm: { name: 'Armamento', x: 140, y: 80, w: 84, h: 40, get day() { return tune.unlock_arm; } },
   arena: { name: 'Arena', x: 466, y: 146, w: 108, h: 108 },
   terminal: { name: 'Terminal', x: 300, y: 286, w: 24, h: 36 },
 };
 const solid = s => s === ST.arena ? { x: s.x + 14, y: s.y + 14, w: s.w - 28, h: s.h - 28 } : s;
-const SOLID = Object.values(ST).map(solid);
+const on = k => !ST[k].day || (state && state.day >= ST[k].day); // estação liberada neste dia
+let SOLID = [];
+function refreshSolid() { SOLID = Object.keys(ST).filter(on).map(k => solid(ST[k])); NAV = null; }
 function dist(px, py, b) {
   const dx = Math.max(b.x - px, 0, px - (b.x + b.w)), dy = Math.max(b.y - py, 0, py - (b.y + b.h));
   return Math.hypot(dx, dy);
@@ -257,7 +261,7 @@ function planStation(px, py, k) { // a célula mais barata de alcançar de onde 
   return best < 0 ? null : pathTo(res, best, px, py, null);
 }
 function stationAt(x, y) {
-  for (const k in ST) { const b = ST[k]; if (x >= b.x - 3 && x <= b.x + b.w + 3 && y >= b.y - 3 && y <= b.y + b.h + 3) return k; }
+  for (const k in ST) { if (!on(k)) continue; const b = ST[k]; if (x >= b.x - 3 && x <= b.x + b.w + 3 && y >= b.y - 3 && y <= b.y + b.h + 3) return k; }
   return null;
 }
 
@@ -267,7 +271,7 @@ const DEV = () => tune.exibir_desenvolvimento > 0 || params.get('dev') === '1';
 function reset() {
   seed = Number(params.get('seed')) || CONFIG.seed;
   state = {
-    t: 0, score: 0, gained: '', mode: 'walk', day: 1, cash: 0, stock: {}, creature: null, rounds: 0,
+    t: 0, score: 0, gained: '', mode: 'walk', day: 1, cash: 0, stock: {}, creature: null, body: null, mini: null, clicked: false, rounds: 0,
     indice: tune.ix_start, band: 2, dayBand: 2, loansToday: 0, loanTotal: 0, closing: false,
     px: 320, py: 210, dir: 'down', walkT: 0, moving: false, path: [], goal: null, marker: null, near: null, hover: null, sel: 0,
     pick: [0, 0, 0, 0, 0, 0, 0], tab: 0, note: '', confirm: false, stuckT: 0, arena: 'ready', fight: null, wave: [],
@@ -280,12 +284,14 @@ function startDay(redo) {
   const s = state;
   s.snap = { indice: s.indice, band: s.band, hist: { ...s.hist } };
   s.cash = tune.budget; s.stock = Object.fromEntries(ITEMS.map(i => [i.id, 0]));
-  s.creature = null; s.rounds = 0; s.loansToday = 0; s.closing = false; s.balanco = null; s.stuckT = 0;
+  s.creature = null; s.body = null; s.mini = null; s.rounds = 0; s.loansToday = 0; s.closing = false; s.balanco = null; s.stuckT = 0;
   s.mode = 'walk'; s.arena = 'ready'; s.fight = null; s.note = ''; s.confirm = false; s.dayBand = s.band;
   s.px = 320; s.py = 210; s.dir = 'down'; s.pick = [0, 0, 0, 0, 0, 0, 0]; s.path = []; s.goal = null; s.marker = null;
-  genWave();
+  refreshSolid(); genWave();
+  const novas = Object.keys(ST).filter(k => ST[k].day === s.day && s.day > 1).map(k => ST[k].name);
   say('open');
   s.recado = redo ? 'A Empresa fingirá que o dia anterior não aconteceu.' : `A Empresa liberou a verba do dia: ${tune.budget}. Não há de quê.`;
+  if (novas.length && !redo) s.recado += ` Nova estação no pátio: ${novas.join(', ')}.`;
   events.push({ type: 'day', day: s.day, redo });
 }
 function say(k) {
@@ -314,7 +320,7 @@ function stockOf(slot) { return ITEMS.filter(i => i.slot === slot).reduce((n, i)
 function cheapest(slot) { return Math.min(...ITEMS.filter(i => i.slot === slot).map(i => i.cost())); }
 function inconclusive() {
   const s = state; if (s.creature || s.rounds >= tune.rounds || s.closing) return false;
-  const need = (stockOf('torso') ? 0 : cheapest('torso')) + (stockOf('runa') ? 0 : cheapest('runa'));
+  const need = (stockOf('torso') || s.body ? 0 : cheapest('torso')) + (stockOf('runa') ? 0 : cheapest('runa'));
   return s.cash < need;
 }
 function loanAllowed() {
@@ -355,7 +361,7 @@ function mark(x, y, c = COL.stamp) { // a marca da Empresa: sem nome, sem letras
 }
 function creature(x, y, c, t, m = 1, flash = 0) { // c: {body, ms, mi, cb, sp, eq, rune}; pés em (x, y)
   const r = (dx, dy, w, h, col) => R(m > 0 ? x + dx : x - dx - w, y + dy, w, h, flash > 0 ? '#ffffff' : col);
-  const rc = TIPOS[RTYPE[c.rune] || 'fisico'].col;
+  const rc = c.rune ? TIPOS[RTYPE[c.rune] || 'fisico'].col : '#4a4d55'; // sem runa: corpo inanimado
   const glow = (Math.floor(t * 4) % 2) ? rc : '#ffffff';
   const big = c.body === 'c2', top = big ? -24 : -17;
   if (c.sp === 's1') { r(-15, top + 6, 6, 9, '#4a3a5a'); r(-13, top + 4, 3, 3, '#4a3a5a'); r(9, top + 6, 6, 9, '#4a3a5a'); r(10, top + 4, 3, 3, '#4a3a5a'); }
@@ -458,7 +464,18 @@ function drawBench(b) {
   R(b.x, b.y + 12, b.w, 26, COL.iron); R(b.x, b.y + 12, b.w, 4, '#7b8190'); R(b.x + 4, b.y + 30, 8, 10, COL.ironD); R(b.x + b.w - 12, b.y + 30, 8, 10, COL.ironD);
   R(b.x + 8, b.y + 2, 4, 10, COL.brass); R(b.x + 8, b.y, 10, 3, COL.brass); // martelo
   R(b.x + 82, b.y + 4, 8, 8, COL.rune); R(b.x + 84, b.y + 2, 4, 2, COL.rune); // cristal de runa
-  if (state && state.creature) creature(b.x + 50, b.y + 14, state.creature, state.t, 1);
+  if (state && state.body) creature(b.x + 50, b.y + 14, state.body, state.t, 1);
+}
+function drawResur(b) {
+  R(b.x, b.y + 16, b.w, 22, COL.ironD); R(b.x, b.y + 16, b.w, 3, '#7b8190'); R(b.x + 4, b.y + 32, 8, 8, COL.iron); R(b.x + b.w - 12, b.y + 32, 8, 8, COL.iron);
+  const g = Math.floor(state.t * 3) % 2 ? COL.rune : '#2c6a68';
+  R(b.x + b.w / 2 - 10, b.y + 20, 20, 2, g); R(b.x + b.w / 2 - 1, b.y + 12, 2, 16, g); R(b.x + b.w / 2 - 6, b.y + 14, 12, 2, g);
+  if (state && state.creature) creature(b.x + 42, b.y + 14, state.creature, state.t, 1);
+}
+function drawArm(b) {
+  R(b.x, b.y + 16, b.w, 22, COL.wood); R(b.x, b.y + 16, b.w, 3, '#8a6238'); R(b.x + 4, b.y + 34, 6, 6, COL.woodD); R(b.x + b.w - 10, b.y + 34, 6, 6, COL.woodD);
+  R(b.x + 8, b.y + 2, 2, 14, '#b9bec9'); R(b.x + 5, b.y + 12, 8, 2, '#6b4a2a'); R(b.x + 24, b.y + 2, 2, 14, '#b9bec9'); R(b.x + 21, b.y + 12, 8, 2, '#6b4a2a');
+  R(b.x + 50, b.y + 4, 14, 12, '#7b8190'); R(b.x + 52, b.y + 6, 10, 8, '#5d6672'); R(b.x + 56, b.y + 8, 2, 4, '#c0c4cc');
 }
 function drawArena(b) {
   const cx = b.x + 54, cy = b.y + 54;
@@ -482,6 +499,8 @@ function drawWorld() {
   const items = [
     { y: ST.depot.y + ST.depot.h, f: () => drawDepot(ST.depot) },
     { y: ST.bench.y + ST.bench.h, f: () => drawBench(ST.bench) },
+    { y: ST.resur.y + ST.resur.h, f: () => drawResur(ST.resur) },
+    ...(on('arm') ? [{ y: ST.arm.y + ST.arm.h, f: () => drawArm(ST.arm) }] : []),
     { y: ST.terminal.y + ST.terminal.h, f: () => drawTerminal(ST.terminal, s.t) },
     { y: s.py, f: () => goblin(s.px, s.py, s.dir, Math.floor(s.walkT * 8) % 2, s.moving) },
   ].sort((a, b) => a.y - b.y);
@@ -538,10 +557,11 @@ function itemIcon(id, x, y) {
   else if (id === 'k1' || id === 'k2') { R(x + 1, y + 3, 8, 7, '#d8d0b8'); R(x + 2, y + 5, 2, 2, '#14110f'); R(x + 6, y + 5, 2, 2, '#14110f'); if (id === 'k1') { R(x, y, 2, 4, '#d8d0b8'); R(x + 8, y, 2, 4, '#d8d0b8'); } else R(x + 1, y + 1, 8, 3, '#b9b29a'); }
   else { const c = id === 's1' ? '#4a3a5a' : '#5b7f4a'; R(x, y + 2, 10, 6, c); R(x + 2, y, 6, 3, c); R(x + 4, y + 8, 2, 2, c); }
 }
+function slotsVis() { return SLOTS.filter(sl => sl.id !== 'eq' || state.day >= tune.unlock_arm); } // equipamento só depois do Armamento
 function drawDepotScreen() {
   const s = state; panel(60, 34, 520, 292, 'DEPÓSITO · verba da Empresa');
-  SLOTS.forEach((sl, i) => { const x = 70 + i * 72, on = i === s.tab; R(x, 48, 70, 14, on ? '#34323f' : '#1d1c24'); if (on) R(x, 61, 70, 2, COL.gold); text(sl.nome, x + 35, 58, 8, on ? COL.ink : COL.dim); });
-  const list = ITEMS.filter(i => i.slot === SLOTS[s.tab].id);
+  slotsVis().forEach((sl, i) => { const x = 70 + i * 72, on = i === s.tab; R(x, 48, 70, 14, on ? '#34323f' : '#1d1c24'); if (on) R(x, 61, 70, 2, COL.gold); text(sl.nome, x + 35, 58, 8, on ? COL.ink : COL.dim); });
+  const list = ITEMS.filter(i => i.slot === slotsVis()[s.tab].id);
   text('Item', 96, 78, 8, COL.dim, 'left'); text('Custo', 220, 78, 8, COL.dim, 'left'); text('Efeito', 262, 78, 8, COL.dim, 'left'); text('Estoque', 552, 78, 8, COL.dim, 'center');
   list.forEach((it, i) => {
     const y = 92 + i * 28, sel = i === Math.min(s.sel, list.length - 1), can = s.cash >= it.cost();
@@ -567,40 +587,101 @@ function stats(c) { // soma das peças (design/gdd/criatura.md, regra 2); passiv
     if (!id) continue; const p = partStat(id); hp += p.hp; dmg += p.atk; res += p.res;
     if (PAS[id]) pas[PAS[id]] = (pas[PAS[id]] || 0) + tune[id + '_pas'];
   }
-  return { hp: Math.max(1, hp), dmg: Math.max(1, dmg), res, pas, type: RTYPE[c.rune] };
+  const q = 1 + (c.q || 0); // bônus do minigame da Junção em Vida e Força
+  return { hp: Math.max(1, Math.round(hp * q)), dmg: Math.max(1, Math.round(dmg * q)), res, pas, type: RTYPE[c.rune] };
 }
 function waveText() { return state.wave.map(k => HK[k].name).join(', '); }
-function drawBenchScreen() {
-  const s = state; panel(60, 34, 520, 292, 'BANCADA · junção'); const pk = benchPick();
-  SLOTS.forEach((sl, r) => {
-    const y = 58 + r * 21, sel = r === s.sel, id = pk[r];
+function dossier(rtype, y0) {
+  text('Próxima onda' + (rtype ? ` (eficácia da runa de ${TIPOS[rtype].nome})` : ''), 84, y0, 8, COL.gold, 'left');
+  state.wave.forEach((k, i) => {
+    const h = HK[k], y = y0 + 12 + i * 12;
+    text(`${h.name}  vida ${h.hp()}  força ${h.dmg()}  resist ${h.res()}  ${TIPOS[h.att].nome}  fraco: ${TIPOS[h.weak].nome}  resiste: ${TIPOS[h.resist].nome}`, 84, y, 8, COL.ink, 'left');
+    if (rtype) { const m = effMult(rtype, k); text(effWord(m), 500, y, 8, m > 1 ? COL.good : m < 1 ? COL.bad : COL.dim, 'left'); }
+  });
+}
+function juncPick() { return [0, 1, 2, 3, 4].map(r => { const o = benchOptions(r); return o[Math.min(state.pick[r], o.length - 1)]; }); }
+function bodyOf(pk) { const c = {}; [0, 1, 2, 3, 4].forEach(r => { c[SLOTS[r].key] = pk[r] || null; }); return c; }
+function drawBenchScreen() { // Junção: monta o corpo (inanimado) com as partes
+  const s = state; panel(60, 34, 520, 292, 'JUNÇÃO · monta o corpo'); const pk = juncPick();
+  [0, 1, 2, 3, 4].forEach(r => {
+    const sl = SLOTS[r], y = 58 + r * 21, sel = r === s.sel, id = pk[r];
     if (sel) { R(70, y - 4, 300, 19, '#34323f'); R(70, y - 4, 2, 19, COL.gold); }
     text(sl.nome + (sl.req ? '*' : ''), 80, y + 6, 8, COL.dim, 'left');
     const label = id ? ITEM[id].nome : (sl.req ? 'nenhum no estoque' : 'nenhum');
     if (id) itemIcon(id, 160, y);
     text('<  ' + label + '  >', id ? 176 : 160, y + 6, 8, id || !sl.req ? COL.ink : COL.bad, 'left');
   });
-  const ok = pk[0] && pk[6], prev = ok ? creatureOf(pk) : null;
-  R(380, 56, 180, 144, '#1a1920'); R(380, 56, 180, 1, COL.ironD);
-  let rtype = null;
+  const ok = !!pk[0], prev = ok ? bodyOf(pk) : null;
+  R(380, 56, 180, 130, '#1a1920'); R(380, 56, 180, 1, COL.ironD);
   if (prev) {
-    ctx.save(); ctx.translate(470, 140); ctx.scale(2, 2); creature(0, 0, prev, s.t, 1); ctx.restore();
-    const st = stats(prev); rtype = st.type;
-    text(`vida ${st.hp}  força ${st.dmg}  resist ${st.res}`, 470, 160, 8, COL.ink);
-    text(`Runa: ${TIPOS[st.type].nome}`, 470, 173, 8, TIPOS[st.type].col);
+    ctx.save(); ctx.translate(470, 130); ctx.scale(2, 2); creature(0, 0, prev, s.t, 1); ctx.restore();
+    const st = stats(prev); text(`vida ${st.hp}  força ${st.dmg}  resist ${st.res}`, 470, 150, 8, COL.ink);
     const pa = Object.keys(st.pas).map(t => `+${st.pas[t]} resist. a ${TIPOS[t].nome}`).join(', ');
-    if (pa) text(pa, 470, 186, 8, COL.good);
-  } else text('falta torso ou runa', 470, 120, 8, COL.dim);
-  text('Próxima onda' + (rtype ? ` (eficácia da runa de ${TIPOS[rtype].nome})` : ''), 84, 216, 8, COL.gold, 'left');
-  s.wave.forEach((k, i) => {
-    const h = HK[k], y = 228 + i * 12;
-    text(`${h.name}  vida ${h.hp()}  força ${h.dmg()}  resist ${h.res()}  ${TIPOS[h.att].nome}  fraco: ${TIPOS[h.weak].nome}  resiste: ${TIPOS[h.resist].nome}`, 84, y, 8, COL.ink, 'left');
-    if (rtype) { const m = effMult(rtype, k); text(effWord(m), 500, y, 8, m > 1 ? COL.good : m < 1 ? COL.bad : COL.dim, 'left'); }
-  });
-  if (s.creature) text('A bancada já tem uma criatura. Solte-a na arena.', 84, 272, 8, COL.bad, 'left');
-  else text(ok ? 'Enter: montar a criatura' : 'Compre ao menos um torso e uma runa no depósito (*).', 84, 272, 8, ok ? COL.good : COL.dim, 'left');
-  if (s.note) text(s.note, 84, 286, 8, COL.bad, 'left');
+    if (pa) text(pa, 470, 163, 8, COL.good);
+    text('corpo inanimado: falta a runa', 470, 176, 8, COL.dim);
+  } else text('falta torso', 470, 120, 8, COL.dim);
+  dossier(null, 196);
+  if (s.body || s.creature) text('Já há um corpo em espera. Reanime-o na Ressurreição e solte-o na arena.', 84, 262, 8, COL.bad, 'left');
+  else text(ok ? 'Enter: montar o corpo' : 'Compre ao menos um torso no depósito (*).', 84, 262, 8, ok ? COL.good : COL.dim, 'left');
+  if (s.note) text(s.note, 84, 276, 8, COL.bad, 'left');
   text('W/S: encaixe   A/D ou setas: trocar peça   Enter ou E: montar   Esc: sair', 84, 308, 8, COL.dim, 'left');
+  if (s.mini && s.mini.kind === 'junc') drawMini();
+}
+function drawResurScreen() { // Ressurreição: a runa reanima o corpo montado
+  const s = state; panel(60, 34, 520, 292, 'RESSURREIÇÃO · a runa reanima o corpo');
+  const o = ITEMS.filter(i => i.slot === 'runa' && s.stock[i.id] > 0).map(i => i.id), id = o[Math.min(s.pick[0], o.length - 1)] || null;
+  text('Runa', 80, 70, 8, COL.dim, 'left');
+  if (id) itemIcon(id, 160, 64);
+  text('<  ' + (id ? ITEM[id].nome : 'nenhuma no estoque') + '  >', id ? 176 : 160, 70, 8, id ? COL.ink : COL.bad, 'left');
+  if (id) text(ITEM[id].eff(), 84, 88, 8, COL.dim, 'left');
+  R(380, 56, 180, 130, '#1a1920'); R(380, 56, 180, 1, COL.ironD);
+  const rt = id ? RTYPE[id] : null;
+  if (s.body) {
+    const prev = { ...s.body, rune: id || undefined };
+    ctx.save(); ctx.translate(470, 130); ctx.scale(2, 2); creature(0, 0, prev, s.t, 1); ctx.restore();
+    const st = stats(prev); text(`vida ${st.hp}  força ${st.dmg}  resist ${st.res}`, 470, 150, 8, COL.ink);
+    if (rt) text(`Runa: ${TIPOS[rt].nome}`, 470, 163, 8, TIPOS[rt].col);
+  } else text('sem corpo montado', 470, 120, 8, COL.dim);
+  dossier(rt, 196);
+  if (s.creature) text('A criatura já está reanimada. Equipe-a no Armamento ou solte-a na arena.', 84, 262, 8, COL.bad, 'left');
+  else if (!s.body) text('Monte um corpo na Junção primeiro.', 84, 262, 8, COL.dim, 'left');
+  else text(id ? 'Enter: reanimar o corpo' : 'Compre uma runa no depósito.', 84, 262, 8, id ? COL.good : COL.dim, 'left');
+  if (s.note) text(s.note, 84, 276, 8, COL.bad, 'left');
+  text('A/D ou setas: trocar runa   Enter ou E: reanimar   Esc: sair', 84, 308, 8, COL.dim, 'left');
+  if (s.mini && s.mini.kind === 'resur') drawMini();
+}
+function drawArmScreen() { // Armamento: equipa a criatura reanimada
+  const s = state; panel(60, 34, 520, 292, 'ARMAMENTO · equipa a criatura');
+  const o = [null, ...ITEMS.filter(i => i.slot === 'eq' && s.stock[i.id] > 0).map(i => i.id)], id = o[Math.min(s.pick[0], o.length - 1)];
+  text('Equipamento', 80, 70, 8, COL.dim, 'left');
+  if (id) itemIcon(id, 160, 64);
+  text('<  ' + (id ? ITEM[id].nome : 'nenhum') + '  >', id ? 176 : 160, 70, 8, COL.ink, 'left');
+  if (id) text(ITEM[id].eff(), 84, 88, 8, COL.dim, 'left');
+  R(380, 56, 180, 130, '#1a1920'); R(380, 56, 180, 1, COL.ironD);
+  if (s.creature) {
+    const prev = { ...s.creature, eq: s.creature.eq || id };
+    ctx.save(); ctx.translate(470, 130); ctx.scale(2, 2); creature(0, 0, prev, s.t, 1); ctx.restore();
+    const st = stats(prev); text(`vida ${st.hp}  força ${st.dmg}  resist ${st.res}`, 470, 150, 8, COL.ink);
+  } else text('sem criatura reanimada', 470, 120, 8, COL.dim);
+  if (!s.creature) text('Reanime uma criatura na Ressurreição primeiro.', 84, 262, 8, COL.dim, 'left');
+  else if (s.creature.eq) text('A criatura já está equipada.', 84, 262, 8, COL.dim, 'left');
+  else text(id ? 'Enter: equipar' : 'Escolha um equipamento do estoque (compre no depósito).', 84, 262, 8, id ? COL.good : COL.dim, 'left');
+  if (s.note) text(s.note, 84, 276, 8, COL.bad, 'left');
+  text('A/D ou setas: trocar equipamento   Enter ou E: equipar   Esc: sair', 84, 308, 8, COL.dim, 'left');
+}
+// Minigame opcional (design/gdd/estacoes.md, regra 8): time clicker curto, sem falha; pular vale "normal"
+const MG_NAMES = ['normal', 'bom', 'ótimo'];
+function newMini(kind, data) { return { kind, data, t: 0, c: 0.25 + rng() * 0.5 }; }
+function miniPos(m) { const ph = (m.t * tune.mg_speed) % 2; return ph < 1 ? ph : 2 - ph; }
+function miniResult(m) { const d = Math.abs(miniPos(m) - m.c); return d <= tune.mg_great ? 2 : d <= tune.mg_good ? 1 : 0; }
+function drawMini() {
+  const m = state.mini, x = 180, w = 280, y = 168;
+  panel(150, 120, 340, 110, m.kind === 'junc' ? 'ENCAIXE · acerte a zona' : 'IGNIÇÃO · acerte a zona');
+  R(x, y, w, 16, '#14131a'); R(x, y, w, 1, COL.ironD);
+  R(x + (m.c - tune.mg_good) * w, y + 1, tune.mg_good * 2 * w, 14, '#35563d'); R(x + (m.c - tune.mg_great) * w, y + 1, tune.mg_great * 2 * w, 14, COL.gold);
+  R(x + miniPos(m) * w - 1, y - 3, 3, 22, '#ffffff');
+  R(x, y + 26, w * Math.max(0, 1 - m.t / tune.mg_dur), 2, COL.dim);
+  text('Clique ou Enter: acertar   Esc: pular (resultado normal)', 320, 212, 8, COL.dim);
 }
 const HX = i => 370 + i * 56;
 function drawArenaScreen() {
@@ -608,8 +689,8 @@ function drawArenaScreen() {
   discFill(320, 214, 96, COL.ironD); discFill(320, 214, 90, '#4a4033'); discFill(320, 214, 70, '#3f372c');
   const cr = f ? f.cr : s.creature;
   if (!cr) {
-    text('Nenhuma criatura na bancada.', 320, 130, 10, COL.dim);
-    text('Monte uma e volte.', 320, 146, 8, COL.dim);
+    text('Nenhuma criatura reanimada.', 320, 130, 10, COL.dim);
+    text(state.body ? 'O corpo ainda não tem runa: use a Ressurreição.' : 'Monte um corpo na Junção e reanime-o na Ressurreição.', 320, 146, 8, COL.dim);
   } else {
     const hs = f ? f.hs : s.wave.map(k => ({ kind: k, hp: HK[k].hp(), max: HK[k].hp(), flash: 0 }));
     const alive = hs.filter(h => h.hp > 0);
@@ -691,7 +772,9 @@ const RTK = () => pressed('ArrowRight') || pressed('KeyD');
 function openStation(k) {
   const s = state; s.sel = 0; s.note = ''; s.confirm = false;
   if (k === 'depot') s.mode = 'depot';
-  else if (k === 'bench') { s.mode = 'bench'; s.pick = [0, 0, 0, 0, 0, 0, 0]; }
+  else if (k === 'bench') { s.mode = 'bench'; s.pick = [0, 0, 0, 0, 0, 0, 0]; s.mini = null; }
+  else if (k === 'resur') { s.mode = 'resur'; s.pick = [0, 0, 0, 0, 0, 0, 0]; s.mini = null; }
+  else if (k === 'arm') { s.mode = 'arm'; s.pick = [0, 0, 0, 0, 0, 0, 0]; }
   else if (k === 'arena') { s.mode = 'arena'; s.arena = 'ready'; s.fight = null; }
   else s.mode = 'terminal';
 }
@@ -716,10 +799,10 @@ function walkUpdate(dt) {
   }
   if (s.marker) { s.marker.t += dt; if (!s.path.length) s.marker = null; }
   let best = null, bd = tune.reach;
-  for (const k in ST) { const d = dist(s.px, s.py - 5, solid(ST[k])); if (d < bd) { bd = d; best = k; } }
+  for (const k in ST) { if (!on(k)) continue; const d = dist(s.px, s.py - 5, solid(ST[k])); if (d < bd) { bd = d; best = k; } }
   s.near = best;
   s.hover = null;
-  for (const k in ST) if (mouse.x >= ST[k].x && mouse.x <= ST[k].x + ST[k].w && mouse.y >= ST[k].y && mouse.y <= ST[k].y + ST[k].h) s.hover = k;
+  for (const k in ST) if (on(k) && mouse.x >= ST[k].x && mouse.x <= ST[k].x + ST[k].w && mouse.y >= ST[k].y && mouse.y <= ST[k].y + ST[k].h) s.hover = k;
   canvas.style.cursor = s.hover ? 'pointer' : 'crosshair';
   if (!s.path.length && s.goal) { const k = s.goal; s.goal = null; openStation(k); return; } // chegou: usa a estação
   if (best && (pressed('KeyE') || pressed('Enter'))) { s.path = []; s.goal = null; s.marker = null; openStation(best); return; }
@@ -729,22 +812,45 @@ function walkUpdate(dt) {
   } else s.stuckT = 0;
 }
 function depotUpdate() {
-  const s = state, list = ITEMS.filter(i => i.slot === SLOTS[s.tab].id);
+  const s = state, list = ITEMS.filter(i => i.slot === slotsVis()[s.tab].id);
   if (pressed('Escape')) { s.mode = 'walk'; return; }
-  if (LTK()) { s.tab = (s.tab + SLOTS.length - 1) % SLOTS.length; s.sel = 0; s.note = ''; }
-  if (RTK()) { s.tab = (s.tab + 1) % SLOTS.length; s.sel = 0; s.note = ''; }
-  const n = ITEMS.filter(i => i.slot === SLOTS[s.tab].id).length; s.sel = Math.min(s.sel, n - 1);
+  if (LTK()) { s.tab = (s.tab + slotsVis().length - 1) % slotsVis().length; s.sel = 0; s.note = ''; }
+  if (RTK()) { s.tab = (s.tab + 1) % slotsVis().length; s.sel = 0; s.note = ''; }
+  const n = ITEMS.filter(i => i.slot === slotsVis()[s.tab].id).length; s.sel = Math.min(s.sel, n - 1);
   if (UPK()) s.sel = (s.sel + n - 1) % n;
   if (DNK()) s.sel = (s.sel + 1) % n;
   if (OKK()) {
-    const it = ITEMS.filter(i => i.slot === SLOTS[s.tab].id)[s.sel];
+    const it = ITEMS.filter(i => i.slot === slotsVis()[s.tab].id)[s.sel];
     if (s.rounds >= tune.rounds) s.note = 'Compra recusada: a última rodada já passou.';
     else if (s.cash < it.cost()) s.note = 'Compra recusada: sem verba.';
     else { s.cash -= it.cost(); s.stock[it.id]++; s.note = ''; events.push({ type: 'buy', id: it.id }); }
   }
 }
-function benchUpdate() {
-  const s = state, N = SLOTS.length;
+function miniUpdate(dt) { // devolve true enquanto o minigame consome a entrada
+  const s = state, m = s.mini; if (!m) return false;
+  m.t += dt;
+  let r = null;
+  if (pressed('Escape')) r = 0; else if (OKK() || s.clicked) r = miniResult(m); else if (m.t >= tune.mg_dur) r = 0;
+  if (r !== null) { s.mini = null; if (m.kind === 'junc') finishJunc(m.data, r); else finishResur(m.data, r); }
+  return true;
+}
+const mgBonus = r => [0, tune.mg_bonus_good, tune.mg_bonus_great][r];
+function finishJunc(pk, r) {
+  const s = state;
+  s.body = { ...bodyOf(pk), q: mgBonus(r) };
+  pk.forEach(id => { if (id) s.stock[id]--; });
+  s.note = ''; s.mode = 'walk'; s.recado = `Corpo montado (encaixe ${MG_NAMES[r]}). Falta a runa: a Ressurreição aguarda.`;
+  events.push({ type: 'montou', q: r });
+}
+function finishResur(id, r) {
+  const s = state;
+  s.creature = { ...s.body, rune: id, eq: null, rq: mgBonus(r) }; s.body = null; s.stock[id]--;
+  s.note = ''; s.mode = 'walk'; s.recado = `Criatura reanimada (ignição ${MG_NAMES[r]}). A arena aguarda, com o mesmo entusiasmo de sempre.`;
+  events.push({ type: 'reanimou', q: r });
+}
+function benchUpdate(dt) { // Junção
+  const s = state, N = 5;
+  if (miniUpdate(dt)) return;
   if (pressed('Escape')) { s.mode = 'walk'; return; }
   if (UPK()) s.sel = (s.sel + N - 1) % N;
   if (DNK()) s.sel = (s.sel + 1) % N;
@@ -754,16 +860,43 @@ function benchUpdate() {
     if (RTK()) s.pick[s.sel] = (Math.min(s.pick[s.sel], o.length - 1) + 1) % o.length;
   }
   if (OKK()) {
-    const pk = benchPick();
-    if (s.creature) s.note = 'Já há uma criatura na bancada.';
+    const pk = juncPick();
+    if (s.body || s.creature) s.note = 'Já há um corpo em espera.';
     else if (!pk[0]) s.note = 'Falta torso no estoque.';
-    else if (!pk[6]) s.note = 'Falta runa no estoque.';
-    else {
-      s.creature = creatureOf(pk);
-      pk.forEach(id => { if (id) s.stock[id]--; });
-      s.note = ''; s.mode = 'walk'; s.recado = 'Criatura montada. A arena aguarda, com o mesmo entusiasmo de sempre.';
-      events.push({ type: 'montou' });
-    }
+    else if (tune.minigames > 0) s.mini = newMini('junc', pk);
+    else finishJunc(pk, 0);
+  }
+}
+function resurUpdate(dt) {
+  const s = state;
+  if (miniUpdate(dt)) return;
+  if (pressed('Escape')) { s.mode = 'walk'; return; }
+  const o = ITEMS.filter(i => i.slot === 'runa' && s.stock[i.id] > 0).map(i => i.id);
+  if (o.length) {
+    if (LTK() || UPK()) s.pick[0] = (Math.min(s.pick[0], o.length - 1) + o.length - 1) % o.length;
+    if (RTK() || DNK()) s.pick[0] = (Math.min(s.pick[0], o.length - 1) + 1) % o.length;
+  }
+  if (OKK()) {
+    const id = o[Math.min(s.pick[0], o.length - 1)];
+    if (s.creature) s.note = 'A criatura já está reanimada.';
+    else if (!s.body) s.note = 'Falta corpo: monte um na Junção.';
+    else if (!id) s.note = 'Falta runa no estoque.';
+    else if (tune.minigames > 0) s.mini = newMini('resur', id);
+    else finishResur(id, 0);
+  }
+}
+function armUpdate() {
+  const s = state;
+  if (pressed('Escape')) { s.mode = 'walk'; return; }
+  const o = [null, ...ITEMS.filter(i => i.slot === 'eq' && s.stock[i.id] > 0).map(i => i.id)];
+  if (LTK() || UPK()) s.pick[0] = (Math.min(s.pick[0], o.length - 1) + o.length - 1) % o.length;
+  if (RTK() || DNK()) s.pick[0] = (Math.min(s.pick[0], o.length - 1) + 1) % o.length;
+  if (OKK()) {
+    const id = o[Math.min(s.pick[0], o.length - 1)];
+    if (!s.creature) s.note = 'Falta criatura reanimada.';
+    else if (s.creature.eq) s.note = 'A criatura já está equipada.';
+    else if (!id) s.note = 'Escolha um equipamento do estoque.';
+    else { s.creature = { ...s.creature, eq: id }; s.stock[id]--; s.note = ''; s.mode = 'walk'; s.recado = `Criatura equipada: ${ITEM[id].nome}.`; events.push({ type: 'equipou' }); }
   }
 }
 function arenaUpdate(dt) {
@@ -824,7 +957,7 @@ function turn(f) {
 }
 function endFight(f, win) {
   f.done = true; f.win = win;
-  const m = tune[f.cr.rune + '_ret'];
+  const m = tune[f.cr.rune + '_ret'] * (1 + (f.cr.rq || 0)); // bônus do minigame da Ressurreição no retorno
   f.ret = Math.round((f.kills * tune.killReward + (win ? tune.winBonus : 0)) * m);
 }
 function collectFight() {
@@ -881,7 +1014,7 @@ function balancoUpdate() {
     s.gained = `${tune.days} dias de expediente concluídos`; scene = 'results';
   } else { s.day++; startDay(false); }
 }
-const MODES = { walk: walkUpdate, depot: depotUpdate, bench: benchUpdate, arena: arenaUpdate, terminal: terminalUpdate, balanco: balancoUpdate };
+const MODES = { walk: walkUpdate, depot: depotUpdate, bench: benchUpdate, resur: resurUpdate, arm: armUpdate, arena: arenaUpdate, terminal: terminalUpdate, balanco: balancoUpdate };
 
 // ---- Scenes -----------------------------------------------------------------------------------
 const scenes = {
@@ -928,13 +1061,14 @@ const scenes = {
       state.t += dt;
       if (state.radio.t > 0) state.radio.t -= dt;
       if (state.recadoT > 0 && (state.recadoT -= dt) <= 0 && state.recado.startsWith('RH')) state.recado = 'A Empresa agradece a sua presença.';
+      state.clicked = state.mode !== 'walk' && clicks.length > 0;
       if (state.mode !== 'walk') clicks.length = 0;
       MODES[state.mode](dt);
     },
     draw() {
       drawWorld();
       const m = state.mode;
-      if (m === 'depot') drawDepotScreen(); else if (m === 'bench') drawBenchScreen(); else if (m === 'arena') drawArenaScreen();
+      if (m === 'depot') drawDepotScreen(); else if (m === 'bench') drawBenchScreen(); else if (m === 'resur') drawResurScreen(); else if (m === 'arm') drawArmScreen(); else if (m === 'arena') drawArenaScreen();
       else if (m === 'terminal') drawTerminalScreen(); else if (m === 'balanco') drawBalanco();
       hud();
     },
