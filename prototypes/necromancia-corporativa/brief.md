@@ -33,7 +33,7 @@ A pressão chega na rodada 3 a 5 do Dia 1, quando a verba não cobre mais corpo 
 
 ## Core loop
 - Compra no depósito com a verba fixa de 100 → monta na bancada → solta na arena (a criatura se perde) → o retorno volta à verba.
-- Repete até a quinta rodada, bate ponto no terminal e lê o balanço (budget coberto, cota, meta de 30). O índice oculto muda e o RH comenta.
+- Repete até a quinta rodada, bate ponto no terminal (computador com Shopping, Relatório, E-mails, Manutenção de Bancadas e Planta) e lê o balanço (budget coberto, cota, meta de 30). O índice oculto muda e o RH comenta.
 - Leads: input e câmera → management; economia → management; luta → auto-battler; fim do dia → management.
 
 ## Goal & fail state
@@ -52,6 +52,7 @@ A pressão chega na rodada 3 a 5 do Dia 1, quando a verba não cobre mais corpo 
 - [x] Criatura modular: torso, membros superiores e inferiores, cabeça, sobressalente, equipamento e runa (6 tipos de peça, runas Físico, Fogo, Gelo e Sombra com gatilhos) — `design/gdd/criatura.md`
 - [x] Inimigos com Vida, Força, Resistência, tipo de ataque, fraqueza e resistência (6 inimigos, ondas por tabela de dia e rodada) — `design/gdd/inimigos.md`
 - [x] Estações separadas: Junção (monta o corpo), Ressurreição (a runa reanima) e Armamento (Dia 2, equipamento), com minigame opcional de clique na Junção e na Ressurreição — `design/gdd/estacoes.md`
+- [x] Terminal como computador: Shopping, Relatório, E-mails, Manutenção de Bancadas (3 níveis por pontos de vitória) e Planta (layout do pátio) — `design/gdd/terminal.md`
 
 ## Your systems
 - economia aberta com budget fixo · in the slice
@@ -75,7 +76,6 @@ A pressão chega na rodada 3 a 5 do Dia 1, quando a verba não cobre mais corpo 
 ## Out of scope
 - Apostas e venda de espólios: add it as a feature
 - Melhorias de estação em 3 níveis, app Manutenção de Bancadas, app Planta (layout do pátio), Alquimia, Forja e decoração: grow it
-- Terminal como computador com área de trabalho: shopping (compras), app de relatório (metas, diretrizes, estatísticas das rodadas) e app de emails (Empresa e colega da Coleta): grow it
 - Interação na arena (apostas, action clicks): add it as a feature
 - Game art de produção antes da lore e do game design elaborado: grow it
 - Loot, raridades e meta-progressão: grow it

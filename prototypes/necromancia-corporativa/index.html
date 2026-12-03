@@ -120,6 +120,7 @@ const TIPOS = { fisico: { nome: 'Físico', col: '#e9e6dc' }, fogo: { nome: 'Fogo
 const SLOTS = [ // encaixes da criatura (design/gdd/criatura.md); key = campo da criatura montada
   { id: 'torso', key: 'body', nome: 'Torso', req: true }, { id: 'ms', key: 'ms', nome: 'Membros sup.' }, { id: 'mi', key: 'mi', nome: 'Membros inf.' },
   { id: 'cb', key: 'cb', nome: 'Cabeça' }, { id: 'sp', key: 'sp', nome: 'Sobressalente' }, { id: 'eq', key: 'eq', nome: 'Equipamento' }, { id: 'runa', key: 'rune', nome: 'Runa', req: true },
+  { id: 'sp', key: 'sp2', nome: 'Sobressalente 2' }, // encaixe extra da Junção no nível 2
 ];
 const RTYPE = { r1: 'fisico', r2: 'fisico', r3: 'fogo', r4: 'gelo', r5: 'sombra' };
 const PAS = { s1: 'fogo', s2: 'gelo' }; // passiva da peça: resistência contra este tipo de ataque
@@ -268,10 +269,12 @@ function stationAt(x, y) {
 // ---- Estado -------------------------------------------------------------------------------
 let scene, state;
 const DEV = () => tune.exibir_desenvolvimento > 0 || params.get('dev') === '1';
+const POS0 = Object.fromEntries(Object.keys(ST).map(k => [k, { x: ST[k].x, y: ST[k].y }]));
+function applyPos(pos) { for (const k in pos) { ST[k].x = pos[k].x; ST[k].y = pos[k].y; } }
 function reset() {
-  seed = Number(params.get('seed')) || CONFIG.seed;
+  applyPos(POS0); seed = Number(params.get('seed')) || CONFIG.seed;
   state = {
-    t: 0, score: 0, gained: '', mode: 'walk', day: 1, cash: 0, stock: {}, creature: null, body: null, mini: null, clicked: false, rounds: 0,
+    t: 0, score: 0, gained: '', mode: 'walk', day: 1, cash: 0, stock: {}, creature: null, body: null, mini: null, clicked: false, uiClicks: [], points: 0, lv: { bench: 0, resur: 0, arm: 0 }, mails: [], msel: 0, rlog: [], days: [], tone: 0, app: null, tsel: 0, drag: null, rounds: 0,
     indice: tune.ix_start, band: 2, dayBand: 2, loansToday: 0, loanTotal: 0, closing: false,
     px: 320, py: 210, dir: 'down', walkT: 0, moving: false, path: [], goal: null, marker: null, near: null, hover: null, sel: 0,
     pick: [0, 0, 0, 0, 0, 0, 0], tab: 0, note: '', confirm: false, stuckT: 0, arena: 'ready', fight: null, wave: [],
@@ -282,9 +285,9 @@ function reset() {
 }
 function startDay(redo) {
   const s = state;
-  s.snap = { indice: s.indice, band: s.band, hist: { ...s.hist } };
+  s.snap = { indice: s.indice, band: s.band, hist: { ...s.hist }, points: s.points, lv: { ...s.lv }, pos: Object.fromEntries(Object.keys(ST).map(k => [k, { x: ST[k].x, y: ST[k].y }])), mails: JSON.parse(JSON.stringify(s.mails)), days: JSON.parse(JSON.stringify(s.days)), tone: s.tone };
   s.cash = tune.budget; s.stock = Object.fromEntries(ITEMS.map(i => [i.id, 0]));
-  s.creature = null; s.body = null; s.mini = null; s.rounds = 0; s.loansToday = 0; s.closing = false; s.balanco = null; s.stuckT = 0;
+  s.creature = null; s.body = null; s.mini = null; s.rlog = []; s.app = null; s.rounds = 0; s.loansToday = 0; s.closing = false; s.balanco = null; s.stuckT = 0;
   s.mode = 'walk'; s.arena = 'ready'; s.fight = null; s.note = ''; s.confirm = false; s.dayBand = s.band;
   s.px = 320; s.py = 210; s.dir = 'down'; s.pick = [0, 0, 0, 0, 0, 0, 0]; s.path = []; s.goal = null; s.marker = null;
   refreshSolid(); genWave();
@@ -292,6 +295,7 @@ function startDay(redo) {
   say('open');
   s.recado = redo ? 'A Empresa fingirá que o dia anterior não aconteceu.' : `A Empresa liberou a verba do dia: ${tune.budget}. Não há de quê.`;
   if (novas.length && !redo) s.recado += ` Nova estação no pátio: ${novas.join(', ')}.`;
+  deliverMails(novas);
   events.push({ type: 'day', day: s.day, redo });
 }
 function say(k) {
@@ -313,6 +317,7 @@ function addIx(d) {
   while (s.band < 3 && s.indice >= bandMin(s.band + 1) + tune.bandMargin) s.band++;
   if (s.band !== old) { // reação só ao mudar de faixa; nunca muda pontos, verba nem advertências
     s.recado = 'RH: ' + (s.band > old ? RH.elogio : RH.notif); s.recadoT = 8;
+    mail('RH', 'Comunicado do RH', s.band > old ? RH.elogio : RH.notif);
     events.push({ type: 'faixa', de: old, para: s.band });
   }
 }
@@ -364,8 +369,9 @@ function creature(x, y, c, t, m = 1, flash = 0) { // c: {body, ms, mi, cb, sp, e
   const rc = c.rune ? TIPOS[RTYPE[c.rune] || 'fisico'].col : '#4a4d55'; // sem runa: corpo inanimado
   const glow = (Math.floor(t * 4) % 2) ? rc : '#ffffff';
   const big = c.body === 'c2', top = big ? -24 : -17;
-  if (c.sp === 's1') { r(-15, top + 6, 6, 9, '#4a3a5a'); r(-13, top + 4, 3, 3, '#4a3a5a'); r(9, top + 6, 6, 9, '#4a3a5a'); r(10, top + 4, 3, 3, '#4a3a5a'); }
-  if (c.sp === 's2') { r(-14, -5, 7, 2, '#5b7f4a'); r(-16, -8, 3, 4, '#5b7f4a'); r(-17, -9, 2, 2, '#c8b060'); }
+  const sps = [c.sp, c.sp2];
+  if (sps.includes('s1')) { r(-15, top + 6, 6, 9, '#4a3a5a'); r(-13, top + 4, 3, 3, '#4a3a5a'); r(9, top + 6, 6, 9, '#4a3a5a'); r(10, top + 4, 3, 3, '#4a3a5a'); }
+  if (sps.includes('s2')) { r(-14, -5, 7, 2, '#5b7f4a'); r(-16, -8, 3, 4, '#5b7f4a'); r(-17, -9, 2, 2, '#c8b060'); }
   if (!big) {
     r(-5, -5, 3, 5, '#6f7c63'); r(2, -5, 3, 5, '#6f7c63');
     r(-5, -11, 10, 7, '#8c9b7c'); r(-3, -10, 3, 3, '#a58e6c'); r(1, -8, 3, 3, '#6c7f93'); r(0, -11, 1, 7, '#2a2a2a');
@@ -490,6 +496,7 @@ function drawTerminal(b, t) {
   const bad = inconclusive();
   R(b.x + 9, b.y + 18, 6, 4, bad ? (Math.floor(t * 3) % 2 ? '#e05040' : '#7a2a24') : '#3f9a5f');
   mark(b.x + 8, b.y + 26, '#a33a3a');
+  if (state && state.mails.some(m => !m.read) && Math.floor(t * 3) % 2) R(b.x + 17, b.y + 18, 4, 4, '#ff5a4a');
 }
 function drawWorld() {
   const s = state;
@@ -557,38 +564,38 @@ function itemIcon(id, x, y) {
   else if (id === 'k1' || id === 'k2') { R(x + 1, y + 3, 8, 7, '#d8d0b8'); R(x + 2, y + 5, 2, 2, '#14110f'); R(x + 6, y + 5, 2, 2, '#14110f'); if (id === 'k1') { R(x, y, 2, 4, '#d8d0b8'); R(x + 8, y, 2, 4, '#d8d0b8'); } else R(x + 1, y + 1, 8, 3, '#b9b29a'); }
   else { const c = id === 's1' ? '#4a3a5a' : '#5b7f4a'; R(x, y + 2, 10, 6, c); R(x + 2, y, 6, 3, c); R(x + 4, y + 8, 2, 2, c); }
 }
-function slotsVis() { return SLOTS.filter(sl => sl.id !== 'eq' || state.day >= tune.unlock_arm); } // equipamento só depois do Armamento
-function drawDepotScreen() {
-  const s = state; panel(60, 34, 520, 292, 'DEPÓSITO · verba da Empresa');
-  slotsVis().forEach((sl, i) => { const x = 70 + i * 72, on = i === s.tab; R(x, 48, 70, 14, on ? '#34323f' : '#1d1c24'); if (on) R(x, 61, 70, 2, COL.gold); text(sl.nome, x + 35, 58, 8, on ? COL.ink : COL.dim); });
-  const list = ITEMS.filter(i => i.slot === slotsVis()[s.tab].id);
-  text('Item', 96, 78, 8, COL.dim, 'left'); text('Custo', 220, 78, 8, COL.dim, 'left'); text('Efeito', 262, 78, 8, COL.dim, 'left'); text('Estoque', 552, 78, 8, COL.dim, 'center');
-  list.forEach((it, i) => {
-    const y = 92 + i * 28, sel = i === Math.min(s.sel, list.length - 1), can = s.cash >= it.cost();
-    if (sel) { R(70, y - 4, 500, 24, '#34323f'); R(70, y - 4, 2, 24, COL.gold); }
-    itemIcon(it.id, 80, y + 2);
-    text(it.nome, 96, y + 8, 8, can ? COL.ink : COL.dim, 'left');
-    text(`${it.cost()}`, 220, y + 8, 8, can ? COL.gold : COL.bad, 'left'); text(it.eff(), 262, y + 8, 8, COL.ink, 'left');
-    text(`${s.stock[it.id]}`, 552, y + 8, 10, COL.ink);
+function slotsVis() { return SLOTS.filter(sl => sl.key !== 'sp2' && (sl.id !== 'eq' || state.day >= tune.unlock_arm)); } // equipamento só depois do Armamento
+function drawDepotScreen() { // Depósito: vista do estoque, somente leitura (a compra é no Shopping do terminal)
+  const s = state; panel(60, 34, 520, 292, 'DEPÓSITO · estoque (somente leitura)');
+  let y = 58;
+  slotsVis().forEach(sl => {
+    const its = ITEMS.filter(i => i.slot === sl.id && s.stock[i.id] > 0);
+    if (!its.length) return;
+    text(sl.nome, 84, y + 8, 8, COL.dim, 'left');
+    its.forEach((it, i) => { itemIcon(it.id, 190 + i * 110, y); text(`${it.nome} x${s.stock[it.id]}`, 204 + i * 110, y + 8, 8, COL.ink, 'left'); });
+    y += 22;
   });
-  text(`Verba: ${s.cash}`, 84, 252, 10, COL.gold, 'left');
-  if (s.note) text(s.note, 84, 272, 8, COL.bad, 'left');
-  text('A/D ou setas: encaixe   W/S: escolher   Enter ou E: comprar   Esc: sair', 84, 306, 8, COL.dim, 'left');
+  if (y === 58) text('O estoque está vazio.', 84, 70, 8, COL.dim, 'left');
+  text('Para comprar, use o Shopping no terminal.', 84, 282, 8, COL.gold, 'left');
+  text('Enter, E ou Esc: sair', 84, 306, 8, COL.dim, 'left');
 }
-function benchOptions(row) {
-  const l = ITEMS.filter(i => i.slot === SLOTS[row].id && state.stock[i.id] > 0).map(i => i.id);
+function benchOptions(row, taken = {}) { // peças do encaixe com estoque livre (o que já foi escolhido em outra linha não conta)
+  const l = ITEMS.filter(i => i.slot === SLOTS[row].id && state.stock[i.id] - (taken[i.id] || 0) > 0).map(i => i.id);
   return SLOTS[row].req ? l : [null, ...l];
 }
 function benchPick() { return SLOTS.map((_, r) => { const o = benchOptions(r); return o[Math.min(state.pick[r], o.length - 1)]; }); }
 function creatureOf(pk) { const c = {}; SLOTS.forEach((sl, r) => { c[sl.key] = pk[r] || null; }); return c; }
-function stats(c) { // soma das peças (design/gdd/criatura.md, regra 2); passivas por tipo de ataque
+function stats(c) { // soma das peças (design/gdd/criatura.md, regra 2); passivas por tipo de ataque; bônus das estações
   let hp = 0, dmg = 0, res = 0; const pas = {};
-  for (const id of [c.body, c.ms, c.mi, c.cb, c.sp, c.eq]) {
+  for (const id of [c.body, c.ms, c.mi, c.cb, c.sp, c.sp2]) {
     if (!id) continue; const p = partStat(id); hp += p.hp; dmg += p.atk; res += p.res;
     if (PAS[id]) pas[PAS[id]] = (pas[PAS[id]] || 0) + tune[id + '_pas'];
   }
-  const q = 1 + (c.q || 0); // bônus do minigame da Junção em Vida e Força
-  return { hp: Math.max(1, Math.round(hp * q)), dmg: Math.max(1, Math.round(dmg * q)), res, pas, type: RTYPE[c.rune] };
+  for (const id of [c.eq, c.eq2]) { // Armamento: N1 aumenta o efeito, N3 dá resistência
+    if (!id) continue; const p = partStat(id), m = 1 + (c.eqb || 0); hp += Math.round(p.hp * m); dmg += Math.round(p.atk * m); res += p.res + (c.eqr || 0);
+  }
+  const q = 1 + (c.q || 0); // bônus do minigame da Junção em Vida e Força; N1 da Junção em Vida
+  return { hp: Math.max(1, Math.round(hp * q * (1 + (c.hb || 0)))), dmg: Math.max(1, Math.round(dmg * q)), res, pas, type: RTYPE[c.rune] };
 }
 function waveText() { return state.wave.map(k => HK[k].name).join(', '); }
 function dossier(rtype, y0) {
@@ -599,19 +606,21 @@ function dossier(rtype, y0) {
     if (rtype) { const m = effMult(rtype, k); text(effWord(m), 500, y, 8, m > 1 ? COL.good : m < 1 ? COL.bad : COL.dim, 'left'); }
   });
 }
-function juncPick() { return [0, 1, 2, 3, 4].map(r => { const o = benchOptions(r); return o[Math.min(state.pick[r], o.length - 1)]; }); }
-function bodyOf(pk) { const c = {}; [0, 1, 2, 3, 4].forEach(r => { c[SLOTS[r].key] = pk[r] || null; }); return c; }
+function juncRows() { return state.lv.bench >= 2 ? [0, 1, 2, 3, 4, 7] : [0, 1, 2, 3, 4]; } // N2 da Junção: segundo sobressalente
+function juncOpts(i, pk = []) { const taken = {}; pk.slice(0, i).forEach(id => { if (id) taken[id] = (taken[id] || 0) + 1; }); return benchOptions(juncRows()[i], taken); }
+function juncPick() { const pk = []; juncRows().forEach((r, i) => { const o = juncOpts(i, pk); pk.push(o[Math.min(state.pick[i], o.length - 1)]); }); return pk; }
+function bodyOf(pk) { const c = {}; juncRows().forEach((r, i) => { c[SLOTS[r].key] = pk[i] || null; }); return c; }
 function drawBenchScreen() { // Junção: monta o corpo (inanimado) com as partes
-  const s = state; panel(60, 34, 520, 292, 'JUNÇÃO · monta o corpo'); const pk = juncPick();
-  [0, 1, 2, 3, 4].forEach(r => {
-    const sl = SLOTS[r], y = 58 + r * 21, sel = r === s.sel, id = pk[r];
+  const s = state; panel(60, 34, 520, 292, 'JUNÇÃO · monta o corpo' + (s.lv.bench ? ` · nível ${s.lv.bench}` : '')); const pk = juncPick();
+  juncRows().forEach((rw, r) => {
+    const sl = SLOTS[rw], y = 58 + r * 21, sel = r === s.sel, id = pk[r];
     if (sel) { R(70, y - 4, 300, 19, '#34323f'); R(70, y - 4, 2, 19, COL.gold); }
     text(sl.nome + (sl.req ? '*' : ''), 80, y + 6, 8, COL.dim, 'left');
     const label = id ? ITEM[id].nome : (sl.req ? 'nenhum no estoque' : 'nenhum');
     if (id) itemIcon(id, 160, y);
     text('<  ' + label + '  >', id ? 176 : 160, y + 6, 8, id || !sl.req ? COL.ink : COL.bad, 'left');
   });
-  const ok = !!pk[0], prev = ok ? bodyOf(pk) : null;
+  const ok = !!pk[0], prev = ok ? { ...bodyOf(pk), hb: s.lv.bench >= 1 ? tune.up_junc_hp : 0 } : null;
   R(380, 56, 180, 130, '#1a1920'); R(380, 56, 180, 1, COL.ironD);
   if (prev) {
     ctx.save(); ctx.translate(470, 130); ctx.scale(2, 2); creature(0, 0, prev, s.t, 1); ctx.restore();
@@ -622,7 +631,7 @@ function drawBenchScreen() { // Junção: monta o corpo (inanimado) com as parte
   } else text('falta torso', 470, 120, 8, COL.dim);
   dossier(null, 196);
   if (s.body || s.creature) text('Já há um corpo em espera. Reanime-o na Ressurreição e solte-o na arena.', 84, 262, 8, COL.bad, 'left');
-  else text(ok ? 'Enter: montar o corpo' : 'Compre ao menos um torso no depósito (*).', 84, 262, 8, ok ? COL.good : COL.dim, 'left');
+  else text(ok ? 'Enter: montar o corpo' : 'Compre ao menos um torso no Shopping do terminal (*).', 84, 262, 8, ok ? COL.good : COL.dim, 'left');
   if (s.note) text(s.note, 84, 276, 8, COL.bad, 'left');
   text('W/S: encaixe   A/D ou setas: trocar peça   Enter ou E: montar   Esc: sair', 84, 308, 8, COL.dim, 'left');
   if (s.mini && s.mini.kind === 'junc') drawMini();
@@ -645,13 +654,13 @@ function drawResurScreen() { // Ressurreição: a runa reanima o corpo montado
   dossier(rt, 196);
   if (s.creature) text('A criatura já está reanimada. Equipe-a no Armamento ou solte-a na arena.', 84, 262, 8, COL.bad, 'left');
   else if (!s.body) text('Monte um corpo na Junção primeiro.', 84, 262, 8, COL.dim, 'left');
-  else text(id ? 'Enter: reanimar o corpo' : 'Compre uma runa no depósito.', 84, 262, 8, id ? COL.good : COL.dim, 'left');
+  else text(id ? 'Enter: reanimar o corpo' : 'Compre uma runa no Shopping do terminal.', 84, 262, 8, id ? COL.good : COL.dim, 'left');
   if (s.note) text(s.note, 84, 276, 8, COL.bad, 'left');
   text('A/D ou setas: trocar runa   Enter ou E: reanimar   Esc: sair', 84, 308, 8, COL.dim, 'left');
   if (s.mini && s.mini.kind === 'resur') drawMini();
 }
 function drawArmScreen() { // Armamento: equipa a criatura reanimada
-  const s = state; panel(60, 34, 520, 292, 'ARMAMENTO · equipa a criatura');
+  const s = state; panel(60, 34, 520, 292, 'ARMAMENTO · equipa a criatura' + (s.lv.arm ? ` · nível ${s.lv.arm}` : ''));
   const o = [null, ...ITEMS.filter(i => i.slot === 'eq' && s.stock[i.id] > 0).map(i => i.id)], id = o[Math.min(s.pick[0], o.length - 1)];
   text('Equipamento', 80, 70, 8, COL.dim, 'left');
   if (id) itemIcon(id, 160, 64);
@@ -659,13 +668,16 @@ function drawArmScreen() { // Armamento: equipa a criatura reanimada
   if (id) text(ITEM[id].eff(), 84, 88, 8, COL.dim, 'left');
   R(380, 56, 180, 130, '#1a1920'); R(380, 56, 180, 1, COL.ironD);
   if (s.creature) {
-    const prev = { ...s.creature, eq: s.creature.eq || id };
+    const prev = { ...s.creature, eq: s.creature.eq || id, eqb: s.lv.arm >= 1 ? tune.up_arm_eff : 0 };
     ctx.save(); ctx.translate(470, 130); ctx.scale(2, 2); creature(0, 0, prev, s.t, 1); ctx.restore();
     const st = stats(prev); text(`vida ${st.hp}  força ${st.dmg}  resist ${st.res}`, 470, 150, 8, COL.ink);
+    const eqs = [s.creature.eq, s.creature.eq2].filter(Boolean).map(i => ITEM[i].nome).join(', ');
+    text(eqs ? `Equipada: ${eqs}` : 'sem equipamento', 470, 163, 8, COL.dim);
   } else text('sem criatura reanimada', 470, 120, 8, COL.dim);
+  const slots = s.lv.arm >= 2 ? 2 : 1, used = s.creature ? (s.creature.eq ? 1 : 0) + (s.creature.eq2 ? 1 : 0) : 0;
   if (!s.creature) text('Reanime uma criatura na Ressurreição primeiro.', 84, 262, 8, COL.dim, 'left');
-  else if (s.creature.eq) text('A criatura já está equipada.', 84, 262, 8, COL.dim, 'left');
-  else text(id ? 'Enter: equipar' : 'Escolha um equipamento do estoque (compre no depósito).', 84, 262, 8, id ? COL.good : COL.dim, 'left');
+  else if (used >= slots) text('A criatura já está equipada.', 84, 262, 8, COL.dim, 'left');
+  else text(id ? 'Enter: equipar' : 'Escolha um equipamento do estoque (compre no Shopping).', 84, 262, 8, id ? COL.good : COL.dim, 'left');
   if (s.note) text(s.note, 84, 276, 8, COL.bad, 'left');
   text('A/D ou setas: trocar equipamento   Enter ou E: equipar   Esc: sair', 84, 308, 8, COL.dim, 'left');
 }
@@ -709,28 +721,203 @@ function drawArenaScreen() {
     }
   }
 }
+// ---- Terminal: desktop com 5 apps (design/gdd/terminal.md) ---------------------------------------
+const APPS = [{ id: 'shop', nome: 'Shopping' }, { id: 'rel', nome: 'Relatório' }, { id: 'mail', nome: 'E-mails' }, { id: 'maint', nome: 'Manutenção' }, { id: 'plan', nome: 'Planta' }];
+const cut = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+let HIT = []; // retângulos clicáveis da tela desenhada por último
+const addHit = (x, y, w, h, id) => HIT.push({ x, y, w, h, id });
+const hitAt = c => HIT.find(r => c.x >= r.x && c.x <= r.x + r.w && c.y >= r.y && c.y <= r.y + r.h);
+const unread = () => state.mails.filter(m => !m.read).length;
+// E-mails: a Empresa (abertura do dia, liberações, RH) e o colega da Coleta (no máximo 1 por dia; o tom segue a última resposta)
+const OPEN = [
+  ['Bom dia, equipe!', 'A verba do dia foi liberada e a Empresa confia nos seus resultados, sobretudo nos que não forem medidos. Cota: 5 rodadas.'],
+  ['Dia 2: continuidade', 'Ontem é um assunto encerrado. Hoje a Empresa renova a verba e a expectativa, nessa ordem.'],
+  ['Dia 3: reconhecimento', 'A Empresa reconhece o seu esforço e o registra com a devida discrição. A verba de hoje já está disponível.'],
+  ['Dia 4: foco', 'Lembrete cordial: o foco é um valor da Empresa. A Empresa define o foco.'],
+  ['Dia 5: fechamento do ciclo', 'Último dia do ciclo de avaliação. A Empresa agradece, desde já, a sua presença contínua.'],
+];
+const RP = [[{ t: 'Anotado, obrigado.', tone: 0 }, { t: 'Prefiro não pensar nisso.', tone: 1 }]];
+const COLETA = [
+  { a: ['Sobre as peças', 'Oi, sou da Coleta. Tudo o que chega aí passou por mim. Alguns torsos ainda estavam quentes, não faça perguntas. Boa sorte com a montagem!', RP[0]], b: ['Sobre as peças', 'Aqui é da Coleta de novo. Você preferiu não saber dos detalhes, então não vou contar quantos eram. Boa sorte.', RP[0]] },
+  { a: ['Armas novas', 'A Empresa disse que mandou equipamento aí. Eu só conferi a quantidade de lâminas. Se uma vier com marcas, é de fábrica.', RP[0]], b: ['Armas novas', 'Equipamento novo aí, dizem. Não perguntei de onde veio e recomendo o mesmo.', RP[0]] },
+  { a: ['Os caçadores', 'Os caçadores ficaram mais variados. Tem uns que lançam fogo e gelo. Parece que a Empresa gosta de ver a gente diversificar.', [{ t: 'Anotado, obrigado.', tone: 0 }, { t: 'Vou montar algo diferente.', tone: 0 }, { t: 'Isso me deixou menos tranquilo.', tone: 1 }]], b: ['Os caçadores', 'Reparou que os caçadores mudaram? Eu reparei. A Empresa fingiu que não. Monte builds diferentes.', RP[0]] },
+  { a: ['Prazo', 'Fiquei sabendo que a Empresa quer mais resultado. Quando ela quer mais, o prazo diminui, mas o prazo nunca é anunciado.', RP[0]], b: ['Prazo', 'Mais cobrança por aí? Aqui também. Nesse setor todo mundo é "peça-chave". Entenda como quiser.', RP[0]] },
+  { a: ['Fim de ciclo', 'Último dia do ciclo! Se der tudo certo, ninguém lembra de nada. Se der errado, ninguém lembra de você.', RP[0]], b: ['Fim de ciclo', 'Fim de ciclo. Se alguém perguntar, eu não escrevi nada.', RP[0]] },
+];
+function mail(from, subj, body, replies = null) { const m = state.mails; m.unshift({ from, subj, body, read: false, replies, answered: null }); if (m.length > 30) m.length = 30; }
+function deliverMails(novas) {
+  const s = state, d = Math.min(s.day, OPEN.length) - 1;
+  mail('Empresa', OPEN[d][0], OPEN[d][1]);
+  novas.forEach(n => mail('Empresa', `Nova estação: ${n}`, `Para o seu conforto, instalamos a estação ${n} no pátio. A instalação não foi solicitada e não será cobrada, por ora.`));
+  const c = COLETA[d][s.tone ? 'b' : 'a']; mail('Coleta', c[0], c[1], c[2]);
+}
+function appIcon(id, x, y) {
+  if (id === 'shop') { R(x, y + 6, 16, 12, '#6b4a2a'); R(x, y + 6, 16, 2, '#8a6238'); R(x + 6, y + 11, 4, 4, '#a33a3a'); }
+  else if (id === 'rel') { R(x + 1, y, 14, 18, '#c8c4b0'); R(x + 5, y - 1, 6, 3, COL.iron); R(x + 3, y + 5, 10, 1, '#5a5f6b'); R(x + 3, y + 8, 10, 1, '#5a5f6b'); R(x + 3, y + 11, 7, 1, '#5a5f6b'); }
+  else if (id === 'mail') { R(x, y + 3, 16, 12, '#e9e6dc'); R(x, y + 3, 16, 1, '#8f8d99'); R(x + 2, y + 5, 12, 1, '#8f8d99'); R(x + 6, y + 8, 4, 4, '#a33a3a'); }
+  else if (id === 'maint') { R(x + 2, y + 2, 12, 12, '#8b919d'); R(x + 5, y + 5, 6, 6, '#23222b'); R(x + 7, y, 2, 3, '#8b919d'); R(x + 7, y + 13, 2, 3, '#8b919d'); R(x, y + 7, 3, 2, '#8b919d'); R(x + 13, y + 7, 3, 2, '#8b919d'); }
+  else { R(x, y + 1, 16, 14, '#2d5273'); for (let i = 3; i < 16; i += 4) { R(x + i, y + 1, 1, 14, '#5a8bb5'); R(x, y + i - 1, 16, 1, '#5a8bb5'); } R(x + 5, y + 5, 6, 4, '#e8c870'); }
+}
+function termHead(title) {
+  const s = state; panel(60, 34, 520, 292, title);
+  text(`Verba ${s.cash}   Rodada ${Math.min(s.rounds + 1, tune.rounds)}/${tune.rounds}`, 330, 45, 8, COL.gold, 'left');
+}
 function drawTerminalScreen() {
-  const s = state; panel(60, 34, 520, 292, 'TERMINAL DE EXPEDIENTE');
-  const res = s.cash - tune.budget - s.loansToday * tune.loan;
-  text('Diretrizes do expediente', 84, 56, 8, COL.dim, 'left');
-  text(`${res >= 0 ? '[x]' : '[ ]'} Cobrir o budget (resultado >= 0)`, 84, 70, 8, res >= 0 ? COL.good : COL.ink, 'left');
-  text(`${s.rounds >= tune.rounds ? '[x]' : '[ ]'} Cota de produção: ${s.rounds}/${tune.rounds} rodadas`, 84, 82, 8, s.rounds >= tune.rounds ? COL.good : COL.ink, 'left');
-  text(`${res >= tune.goal ? '[x]' : '[ ]'} Meta de resultado (>= ${tune.goal})`, 84, 94, 8, res >= tune.goal ? COL.good : COL.ink, 'left');
-  text(`Resultado parcial: caixa ${s.cash} - budget ${tune.budget} - empréstimo ${s.loansToday * tune.loan} = ${res}`, 84, 112, 8, COL.ink, 'left');
+  HIT = []; const s = state;
+  if (!s.app) { drawDesk(); return; }
+  termHead('TERMINAL · ' + APPS.find(a => a.id === s.app).nome);
+  R(480, 39, 88, 14, '#34323f'); text('< Voltar (Esc)', 524, 49, 8, COL.ink); addHit(480, 39, 88, 14, 'back');
+  ({ shop: drawShop, rel: drawRel, mail: drawMail, maint: drawMaint, plan: drawPlan })[s.app]();
+}
+function drawDesk() {
+  const s = state; termHead('TERMINAL DE EXPEDIENTE');
+  APPS.forEach((a, i) => {
+    const x = 84 + i * 96, y = 58, sel = s.tsel === i;
+    R(x, y, 88, 62, sel ? '#34323f' : '#1d1c24'); R(x, y, 88, 1, COL.ironD); if (sel) R(x, y + 60, 88, 2, COL.gold);
+    ctx.save(); ctx.translate(x + 28, y + 8); ctx.scale(2, 2); appIcon(a.id, 0, 0); ctx.restore();
+    text(a.nome, x + 44, y + 52, 8, sel ? COL.ink : COL.dim);
+    if (a.id === 'mail' && unread()) R(x + 76, y + 4, 8, 8, Math.floor(s.t * 3) % 2 ? '#ff5a4a' : '#a33a3a');
+    if (a.id === 'maint' && s.points > 0) R(x + 76, y + 4, 8, 8, COL.gold);
+    addHit(x, y, 88, 62, 'app:' + a.id);
+  });
+  text('Painel de expediente', 84, 138, 8, COL.dim, 'left');
   const inc = inconclusive();
-  R(84, 126, 8, 8, inc ? '#e05040' : '#3f9a5f');
-  text(inc ? 'Verba inconclusiva: não cobre corpo e runa.' : 'Verba suficiente para a produção.', 98, 130, 8, inc ? COL.bad : COL.dim, 'left');
-  const opts = termOptions();
-  opts.forEach((o, i) => {
-    const y = 156 + i * 28, sel = i === s.sel;
+  R(84, 144, 8, 8, inc ? '#e05040' : '#3f9a5f');
+  text(inc ? 'Verba inconclusiva: não cobre torso e runa.' : 'Verba suficiente para a produção.', 98, 150, 8, inc ? COL.bad : COL.dim, 'left');
+  termOptions().forEach((o, i) => {
+    const y = 162 + i * 28, sel = s.tsel === 5 + i;
     if (sel) { R(70, y - 4, 500, 24, '#34323f'); R(70, y - 4, 2, 24, COL.gold); }
     text(o.label, 84, y + 4, 8, o.ok ? COL.ink : COL.dim, 'left');
     text(o.why, 84, y + 14, 8, o.ok ? COL.good : COL.dim, 'left');
+    addHit(70, y - 4, 500, 24, 'opt:' + i);
   });
-  if (s.confirm) text('Confirmar? Enter de novo para confirmar, Esc para voltar.', 84, 256, 8, COL.gold, 'left');
-  if (s.note) text(s.note, 84, 272, 8, COL.bad, 'left');
-  text('W/S: escolher   Enter ou E: usar   Esc: sair', 84, 306, 8, COL.dim, 'left');
+  if (s.confirm) text('Confirmar? Enter (ou clique) de novo para confirmar, Esc para voltar.', 84, 262, 8, COL.gold, 'left');
+  if (s.note) text(s.note, 84, 276, 8, COL.bad, 'left');
+  text('A/D: ícones   W/S: painel   Enter ou clique: abrir   Esc: sair', 84, 308, 8, COL.dim, 'left');
 }
+function drawShop() {
+  const s = state, vs = slotsVis(); s.tab = Math.min(s.tab, vs.length - 1);
+  vs.forEach((sl, i) => { const x = 70 + i * 72, on = i === s.tab; R(x, 60, 70, 14, on ? '#34323f' : '#1d1c24'); if (on) R(x, 73, 70, 2, COL.gold); text(sl.nome, x + 35, 70, 8, on ? COL.ink : COL.dim); addHit(x, 60, 70, 14, 'tab:' + i); });
+  const list = ITEMS.filter(i => i.slot === vs[s.tab].id);
+  text('Item', 96, 90, 8, COL.dim, 'left'); text('Custo', 220, 90, 8, COL.dim, 'left'); text('Efeito', 262, 90, 8, COL.dim, 'left'); text('Estoque', 552, 90, 8, COL.dim, 'center');
+  list.forEach((it, i) => {
+    const y = 102 + i * 26, sel = i === Math.min(s.sel, list.length - 1), can = s.cash >= it.cost();
+    if (sel) { R(70, y - 4, 500, 22, '#34323f'); R(70, y - 4, 2, 22, COL.gold); }
+    itemIcon(it.id, 80, y); text(it.nome, 96, y + 6, 8, can ? COL.ink : COL.dim, 'left');
+    text(`${it.cost()}`, 220, y + 6, 8, can ? COL.gold : COL.bad, 'left'); text(it.eff(), 262, y + 6, 8, COL.ink, 'left');
+    text(`${s.stock[it.id]}`, 552, y + 6, 10, COL.ink);
+    addHit(70, y - 4, 500, 22, 'item:' + i);
+  });
+  if (s.note) text(s.note, 84, 272, 8, COL.bad, 'left');
+  text('A/D ou setas: encaixe   W/S: escolher   Enter ou clique: comprar (direto)   Esc: voltar', 84, 308, 8, COL.dim, 'left');
+}
+function drawRel() {
+  const s = state, res = s.cash - tune.budget - s.loansToday * tune.loan;
+  text('Diretrizes do dia', 84, 66, 8, COL.gold, 'left');
+  text(`${res >= 0 ? '[x]' : '[ ]'} Cobrir o budget (resultado >= 0)`, 84, 78, 8, res >= 0 ? COL.good : COL.ink, 'left');
+  text(`${s.rounds >= tune.rounds ? '[x]' : '[ ]'} Cota de produção: ${s.rounds}/${tune.rounds} rodadas`, 84, 90, 8, s.rounds >= tune.rounds ? COL.good : COL.ink, 'left');
+  text(`${res >= tune.goal ? '[x]' : '[ ]'} Meta de resultado (>= ${tune.goal})`, 84, 102, 8, res >= tune.goal ? COL.good : COL.ink, 'left');
+  text(`Resultado parcial: caixa ${s.cash} - budget ${tune.budget} - empréstimo ${s.loansToday * tune.loan} = ${res}`, 84, 116, 8, COL.ink, 'left');
+  text('Rodadas de hoje', 84, 134, 8, COL.gold, 'left');
+  if (!s.rlog.length) text('Nenhuma rodada concluída ainda.', 84, 146, 8, COL.dim, 'left');
+  s.rlog.forEach((r, i) => text(`${i + 1}. ${cut(r.wave.join(', '), 34)}   ${r.win ? 'vitória' : 'derrota'}   abates ${r.kills}   retorno +${r.ret}`, 84, 146 + i * 11, 8, r.win ? COL.good : COL.bad, 'left'));
+  const y2 = 146 + Math.max(1, s.rlog.length) * 11 + 4;
+  text(`Total de retorno do dia: +${s.rlog.reduce((a, r) => a + r.ret, 0)}`, 84, y2, 8, COL.gold, 'left');
+  text('Dias anteriores', 84, 252, 8, COL.gold, 'left');
+  if (!s.days.length) text('Este é o primeiro dia.', 84, 264, 8, COL.dim, 'left');
+  s.days.slice(-3).forEach((d, i) => text(`Dia ${d.day}: resultado ${d.result}${d.warn ? ' (advertência)' : ''}${d.kind === 'incompleto' ? ' (encerramento incompleto)' : ''}`, 84, 264 + i * 10, 8, d.warn ? COL.bad : COL.ink, 'left'));
+}
+function drawMail() {
+  const s = state, ms = s.mails; s.msel = Math.min(s.msel, Math.max(0, ms.length - 1));
+  text('Caixa de entrada', 84, 66, 8, COL.dim, 'left');
+  ms.slice(0, 9).forEach((e, i) => {
+    const y = 72 + i * 25, sel = i === s.msel;
+    R(76, y, 172, 23, sel ? '#34323f' : '#1d1c24'); if (sel) R(76, y, 2, 23, COL.gold);
+    text((e.read ? '' : '* ') + e.from, 84, y + 8, 8, e.read ? COL.dim : COL.gold, 'left'); text(cut(e.subj, 32), 84, y + 18, 8, COL.ink, 'left');
+    addHit(76, y, 172, 23, 'mail:' + i);
+  });
+  const e = ms[s.msel]; if (!e) { text('Caixa vazia.', 260, 90, 8, COL.dim, 'left'); return; }
+  R(256, 68, 316, 226, '#1d1c24');
+  text(`De: ${e.from}`, 264, 80, 8, COL.gold, 'left'); text(e.subj, 264, 92, 8, COL.ink, 'left');
+  para(e.body, 264, 108, 60, 8, COL.ink, 11);
+  if (e.replies) {
+    if (e.answered === null) e.replies.forEach((r, i) => { const y = 190 + i * 22; R(264, y, 300, 18, '#34323f'); text(`${i + 1}. ${r.t}`, 272, y + 12, 8, COL.ink, 'left'); addHit(264, y, 300, 18, 'reply:' + i); });
+    else text(`Resposta enviada: ${e.replies[e.answered].t}`, 264, 200, 8, COL.good, 'left');
+  }
+  text('W/S: mensagem   1 a 3 ou clique: responder   Esc: voltar', 84, 308, 8, COL.dim, 'left');
+}
+function lvTxt(k, i) {
+  const t = {
+    bench: [`+${Math.round(tune.up_junc_hp * 100)}% de Vida do corpo`, 'segundo encaixe de sobressalente', 'automatiza o minigame (encaixe "bom")'],
+    resur: [`Runa Instável: dano mínimo sobe para x${tune.up_resur_min.toFixed(1)}`, `+${tune.up_resur_ret.toFixed(1)} no retorno da runa`, 'automatiza o minigame (ignição "bom")'],
+    arm: [`+${Math.round(tune.up_arm_eff * 100)}% de efeito do equipamento`, 'segundo equipamento', `+${tune.up_arm_res} de resistência (provisório)`],
+  };
+  return t[k][i];
+}
+const MK = () => ['bench', 'resur', 'arm'].filter(on);
+function drawMaint() {
+  const s = state, ks = MK(); s.msel = Math.min(s.msel, ks.length - 1);
+  text(`Pontos de melhoria: ${s.points}   (1 por vitória)`, 84, 66, 8, COL.gold, 'left');
+  ks.forEach((k, i) => {
+    const y = 76 + i * 26, sel = i === s.msel, lv = s.lv[k], cost = lv >= 3 ? 0 : tune['up_c' + (lv + 1)];
+    R(76, y, 488, 22, sel ? '#34323f' : '#1d1c24'); if (sel) R(76, y, 2, 22, COL.gold);
+    text(ST[k].name, 86, y + 14, 8, COL.ink, 'left');
+    for (let j = 0; j < 3; j++) R(196 + j * 14, y + 6, 10, 10, j < lv ? COL.gold : '#14131a');
+    text(lv >= 3 ? 'nível máximo' : `próximo: ${cut(lvTxt(k, lv), 40)}`, 250, y + 14, 8, lv >= 3 ? COL.dim : COL.ink, 'left');
+    const can = lv < 3 && s.points >= cost;
+    R(490, y + 3, 70, 16, can ? '#35563d' : '#2a2933'); text(lv >= 3 ? '—' : `Melhorar ${cost}`, 525, y + 14, 8, can ? COL.ink : COL.dim);
+    addHit(490, y + 3, 70, 16, 'up:' + i); addHit(76, y, 410, 22, 'row:' + i);
+  });
+  const k = ks[s.msel];
+  if (k) {
+    text(`${ST[k].name}: níveis`, 84, 168, 8, COL.gold, 'left');
+    [0, 1, 2].forEach(j => text(`${j + 1}. ${lvTxt(k, j)}  (${tune['up_c' + (j + 1)]} pt)`, 84, 182 + j * 12, 8, j < s.lv[k] ? COL.good : COL.ink, 'left'));
+  }
+  if (s.note) text(s.note, 84, 232, 8, s.note.startsWith('Melhoria') ? COL.good : COL.bad, 'left');
+  text('W/S: estação   Enter ou clique em Melhorar: gastar pontos (sem reembolso)   Esc: voltar', 84, 308, 8, COL.dim, 'left');
+}
+// Planta: reposiciona as estações (clique numa estação e depois no destino); terminal e arena são fixos
+const PM = { x: 84, y: 62, k: 0.72 }, MOVABLE = ['depot', 'bench', 'resur', 'arm'];
+const mapX = lx => PM.x + lx * PM.k, mapY = ly => PM.y + (ly - 70) * PM.k;
+const logicX = mx => (mx - PM.x) / PM.k, logicY = my => (my - PM.y) / PM.k + 70;
+const snap12 = v => Math.round(v / 12) * 12;
+function layoutOk(k, nx, ny) { // devolve o motivo da recusa, ou null (e aplica a posição)
+  const b = ST[k];
+  if (nx < 12 || ny < 76 || nx + b.w > 628 || ny + b.h > 326) return 'fora do pátio';
+  const sx = 320, sy = 210; // ponto onde o goblin começa o dia
+  if (sx > nx - 8 && sx < nx + b.w + 8 && sy > ny - 8 && sy < ny + b.h + 8) return 'cobre a entrada do pátio';
+  for (const o in ST) {
+    if (o === k || !on(o)) continue; const q = ST[o];
+    if (nx < q.x + q.w + 6 && nx + b.w + 6 > q.x && ny < q.y + q.h + 6 && ny + b.h + 6 > q.y) return `encosta em ${q.name}`;
+  }
+  const old = { x: b.x, y: b.y }; b.x = nx; b.y = ny; refreshSolid();
+  const res = search(sx, sy);
+  const ok = Object.keys(ST).filter(on).every(o => { const box = solid(ST[o]); for (let i = 0; i < NC * NR; i++) if (res.cost[i] < Infinity && dist(cellX(i % NC), cellY((i / NC) | 0) - 5, box) <= tune.reach - 6) return true; return false; });
+  if (!ok) { b.x = old.x; b.y = old.y; refreshSolid(); return 'bloqueia o caminho'; }
+  return null;
+}
+function drawPlan() {
+  const s = state;
+  R(PM.x - 1, PM.y - 1, 640 * PM.k + 2, 262 * PM.k + 2, '#0c0b10'); R(PM.x, PM.y, 640 * PM.k, 262 * PM.k, '#1f1e26');
+  for (let gx = 0; gx < 640; gx += 24) R(mapX(gx), PM.y, 1, 262 * PM.k, '#26252e');
+  for (let gy = 70; gy < 332; gy += 24) R(PM.x, mapY(gy), 640 * PM.k, 1, '#26252e');
+  Object.keys(ST).filter(on).forEach(k => {
+    const b = ST[k], sel = s.drag && s.drag.k === k, fixed = !MOVABLE.includes(k);
+    const col = fixed ? '#3b3e48' : k === 'depot' ? '#6b4a2a' : k === 'arm' ? '#7a5a3a' : '#5a5f6b';
+    R(mapX(b.x), mapY(b.y), b.w * PM.k, b.h * PM.k, sel ? '#8a7a3a' : col);
+    R(mapX(b.x), mapY(b.y), b.w * PM.k, 1, sel ? COL.gold : '#7b8190');
+    text(k === 'terminal' ? 'T' : cut(b.name, 11), mapX(b.x) + b.w * PM.k / 2, mapY(b.y) + b.h * PM.k / 2 + 3, 8, fixed ? COL.dim : COL.ink);
+  });
+  if (s.drag && mouse.x > PM.x && mouse.x < PM.x + 640 * PM.k) {
+    const b = ST[s.drag.k], nx = snap12(logicX(mouse.x) - b.w / 2), ny = snap12(logicY(mouse.y) - b.h / 2);
+    R(mapX(nx), mapY(ny), b.w * PM.k, b.h * PM.k, '#ffffff33'); R(mapX(nx), mapY(ny), b.w * PM.k, 1, COL.gold);
+  }
+  addHit(PM.x, PM.y, 640 * PM.k, 262 * PM.k, 'map');
+  text(s.drag ? `Movendo ${ST[s.drag.k].name}: clique no destino (Esc cancela).` : 'Clique numa estação e depois no destino. Terminal e Arena são fixos.', 84, 262, 8, COL.ink, 'left');
+  if (s.note) text(s.note, 84, 276, 8, s.note.endsWith('movida.') ? COL.good : COL.bad, 'left');
+  text('Posições válidas: dentro do pátio, sem encostar e sem bloquear o caminho', 84, 308, 8, COL.dim, 'left');
+}
+
 function termOptions() {
   const s = state, inc = inconclusive();
   return [
@@ -776,7 +963,7 @@ function openStation(k) {
   else if (k === 'resur') { s.mode = 'resur'; s.pick = [0, 0, 0, 0, 0, 0, 0]; s.mini = null; }
   else if (k === 'arm') { s.mode = 'arm'; s.pick = [0, 0, 0, 0, 0, 0, 0]; }
   else if (k === 'arena') { s.mode = 'arena'; s.arena = 'ready'; s.fight = null; }
-  else s.mode = 'terminal';
+  else { s.mode = 'terminal'; s.app = null; s.tsel = 0; s.drag = null; s.msel = 0; }
 }
 function walkUpdate(dt) {
   const s = state;
@@ -811,21 +998,7 @@ function walkUpdate(dt) {
     s.stuckT += dt; if (s.stuckT >= tune.demissaoDelay) closeDay('demissao');
   } else s.stuckT = 0;
 }
-function depotUpdate() {
-  const s = state, list = ITEMS.filter(i => i.slot === slotsVis()[s.tab].id);
-  if (pressed('Escape')) { s.mode = 'walk'; return; }
-  if (LTK()) { s.tab = (s.tab + slotsVis().length - 1) % slotsVis().length; s.sel = 0; s.note = ''; }
-  if (RTK()) { s.tab = (s.tab + 1) % slotsVis().length; s.sel = 0; s.note = ''; }
-  const n = ITEMS.filter(i => i.slot === slotsVis()[s.tab].id).length; s.sel = Math.min(s.sel, n - 1);
-  if (UPK()) s.sel = (s.sel + n - 1) % n;
-  if (DNK()) s.sel = (s.sel + 1) % n;
-  if (OKK()) {
-    const it = ITEMS.filter(i => i.slot === slotsVis()[s.tab].id)[s.sel];
-    if (s.rounds >= tune.rounds) s.note = 'Compra recusada: a última rodada já passou.';
-    else if (s.cash < it.cost()) s.note = 'Compra recusada: sem verba.';
-    else { s.cash -= it.cost(); s.stock[it.id]++; s.note = ''; events.push({ type: 'buy', id: it.id }); }
-  }
-}
+function depotUpdate() { if (pressed('Escape') || OKK()) state.mode = 'walk'; }
 function miniUpdate(dt) { // devolve true enquanto o minigame consome a entrada
   const s = state, m = s.mini; if (!m) return false;
   m.t += dt;
@@ -837,24 +1010,26 @@ function miniUpdate(dt) { // devolve true enquanto o minigame consome a entrada
 const mgBonus = r => [0, tune.mg_bonus_good, tune.mg_bonus_great][r];
 function finishJunc(pk, r) {
   const s = state;
-  s.body = { ...bodyOf(pk), q: mgBonus(r) };
+  s.body = { ...bodyOf(pk), q: mgBonus(r), hb: s.lv.bench >= 1 ? tune.up_junc_hp : 0 };
   pk.forEach(id => { if (id) s.stock[id]--; });
   s.note = ''; s.mode = 'walk'; s.recado = `Corpo montado (encaixe ${MG_NAMES[r]}). Falta a runa: a Ressurreição aguarda.`;
   events.push({ type: 'montou', q: r });
 }
 function finishResur(id, r) {
   const s = state;
-  s.creature = { ...s.body, rune: id, eq: null, rq: mgBonus(r) }; s.body = null; s.stock[id]--;
+  s.creature = { ...s.body, rune: id, eq: null, rq: mgBonus(r), rmin: s.lv.resur >= 1 ? tune.up_resur_min : 0, rb: s.lv.resur >= 2 ? tune.up_resur_ret : 0 }; s.body = null; s.stock[id]--;
   s.note = ''; s.mode = 'walk'; s.recado = `Criatura reanimada (ignição ${MG_NAMES[r]}). A arena aguarda, com o mesmo entusiasmo de sempre.`;
   events.push({ type: 'reanimou', q: r });
 }
 function benchUpdate(dt) { // Junção
-  const s = state, N = 5;
+  const s = state;
   if (miniUpdate(dt)) return;
+  const N = juncRows().length, pk0 = juncPick();
   if (pressed('Escape')) { s.mode = 'walk'; return; }
   if (UPK()) s.sel = (s.sel + N - 1) % N;
   if (DNK()) s.sel = (s.sel + 1) % N;
-  const o = benchOptions(s.sel);
+  s.sel = Math.min(s.sel, N - 1);
+  const o = juncOpts(s.sel, pk0);
   if (o.length) {
     if (LTK()) s.pick[s.sel] = (Math.min(s.pick[s.sel], o.length - 1) + o.length - 1) % o.length;
     if (RTK()) s.pick[s.sel] = (Math.min(s.pick[s.sel], o.length - 1) + 1) % o.length;
@@ -863,6 +1038,7 @@ function benchUpdate(dt) { // Junção
     const pk = juncPick();
     if (s.body || s.creature) s.note = 'Já há um corpo em espera.';
     else if (!pk[0]) s.note = 'Falta torso no estoque.';
+    else if (s.lv.bench >= 3) finishJunc(pk, tune.up_auto_q); // N3: minigame automático
     else if (tune.minigames > 0) s.mini = newMini('junc', pk);
     else finishJunc(pk, 0);
   }
@@ -881,6 +1057,7 @@ function resurUpdate(dt) {
     if (s.creature) s.note = 'A criatura já está reanimada.';
     else if (!s.body) s.note = 'Falta corpo: monte um na Junção.';
     else if (!id) s.note = 'Falta runa no estoque.';
+    else if (s.lv.resur >= 3) finishResur(id, tune.up_auto_q); // N3: minigame automático
     else if (tune.minigames > 0) s.mini = newMini('resur', id);
     else finishResur(id, 0);
   }
@@ -892,11 +1069,16 @@ function armUpdate() {
   if (LTK() || UPK()) s.pick[0] = (Math.min(s.pick[0], o.length - 1) + o.length - 1) % o.length;
   if (RTK() || DNK()) s.pick[0] = (Math.min(s.pick[0], o.length - 1) + 1) % o.length;
   if (OKK()) {
-    const id = o[Math.min(s.pick[0], o.length - 1)];
-    if (!s.creature) s.note = 'Falta criatura reanimada.';
-    else if (s.creature.eq) s.note = 'A criatura já está equipada.';
+    const id = o[Math.min(s.pick[0], o.length - 1)], c = s.creature, lv = s.lv.arm;
+    const slot = !c ? null : !c.eq ? 'eq' : (lv >= 2 && !c.eq2 ? 'eq2' : null);
+    if (!c) s.note = 'Falta criatura reanimada.';
+    else if (!slot) s.note = 'A criatura já está equipada.';
     else if (!id) s.note = 'Escolha um equipamento do estoque.';
-    else { s.creature = { ...s.creature, eq: id }; s.stock[id]--; s.note = ''; s.mode = 'walk'; s.recado = `Criatura equipada: ${ITEM[id].nome}.`; events.push({ type: 'equipou' }); }
+    else {
+      s.creature = { ...c, [slot]: id, eqb: lv >= 1 ? tune.up_arm_eff : 0, eqr: lv >= 3 ? tune.up_arm_res : 0 }; s.stock[id]--; s.note = '';
+      s.recado = `Criatura equipada: ${ITEM[id].nome}.`; events.push({ type: 'equipou' });
+      if (!(lv >= 2 && !s.creature.eq2)) s.mode = 'walk';
+    }
   }
 }
 function arenaUpdate(dt) {
@@ -938,7 +1120,8 @@ function turn(f) {
     strike(f, h, tune.r3_start, 'Runa de Fogo');
     if (h.hp <= 0) { if (!f.hs.some(x => x.hp > 0)) { endFight(f, true); return; } h = f.hs.find(x => x.hp > 0); }
   }
-  const mult = cr.rune === 'r2' ? tune.r2_min + rng() * (tune.r2_max - tune.r2_min) : 1;
+  const lo = Math.max(tune.r2_min, cr.rmin || 0);
+  const mult = cr.rune === 'r2' ? lo + rng() * (tune.r2_max - lo) : 1;
   strike(f, h, cr.dmg * mult, '');
   if (!f.hs.some(x => x.hp > 0)) { endFight(f, true); return; }
   if (h.hp > 0) {
@@ -957,11 +1140,13 @@ function turn(f) {
 }
 function endFight(f, win) {
   f.done = true; f.win = win;
-  const m = tune[f.cr.rune + '_ret'] * (1 + (f.cr.rq || 0)); // bônus do minigame da Ressurreição no retorno
+  const m = (tune[f.cr.rune + '_ret'] + (f.cr.rb || 0)) * (1 + (f.cr.rq || 0)); // bônus do minigame da Ressurreição no retorno
   f.ret = Math.round((f.kills * tune.killReward + (win ? tune.winBonus : 0)) * m);
 }
 function collectFight() {
   const s = state, f = s.fight;
+  s.rlog.push({ wave: f.hs.map(h => h.name), win: f.win, kills: f.kills, ret: f.ret });
+  if (f.win) s.points += tune.pts_win;
   s.cash += f.ret; s.rounds++; s.creature = null; s.fight = null;
   addIx(f.win ? tune.ix_win : tune.ix_loss);
   if (f.win) s.hist.wins++; else s.hist.losses++;
@@ -971,13 +1156,8 @@ function collectFight() {
   s.mode = 'walk';
   events.push({ type: 'rodada', win: f.win, ret: f.ret });
 }
-function terminalUpdate() {
-  const s = state, opts = termOptions();
-  if (pressed('Escape')) { if (s.confirm) s.confirm = false; else s.mode = 'walk'; return; }
-  if (UPK()) { s.sel = (s.sel + opts.length - 1) % opts.length; s.confirm = false; }
-  if (DNK()) { s.sel = (s.sel + 1) % opts.length; s.confirm = false; }
-  if (!OKK()) return;
-  const o = opts[s.sel]; s.note = '';
+function runOpt(o) {
+  const s = state; s.note = '';
   if (!o.ok) { s.note = o.why; s.confirm = false; return; }
   if (o.id === 'loan') {
     s.cash += tune.loan; s.loansToday++; s.hist.loans++;
@@ -985,6 +1165,97 @@ function terminalUpdate() {
     s.recado = `Empréstimo concedido: ${tune.loan}. A Empresa anotou, com carinho.`; events.push({ type: 'emprestimo' });
   } else if (!s.confirm) s.confirm = true;
   else { s.confirm = false; closeDay(o.id); }
+}
+function openApp(id) { const s = state; s.app = id; s.note = ''; s.tab = 0; s.sel = 0; s.msel = 0; s.drag = null; events.push({ type: 'app', id }); }
+function deskUpdate(cl) {
+  const s = state, opts = termOptions();
+  if (pressed('Escape')) { if (s.confirm) s.confirm = false; else s.mode = 'walk'; return; }
+  for (const h of cl) {
+    if (h.id.startsWith('app:')) { openApp(h.id.slice(4)); return; }
+    if (h.id.startsWith('opt:')) { s.tsel = 5 + Number(h.id.slice(4)); runOpt(opts[s.tsel - 5]); return; }
+  }
+  if (s.tsel < 5) {
+    if (LTK()) s.tsel = (s.tsel + 4) % 5;
+    if (RTK()) s.tsel = (s.tsel + 1) % 5;
+    if (DNK()) s.tsel = 5;
+  } else {
+    if (UPK()) { s.tsel = s.tsel === 5 ? 0 : s.tsel - 1; s.confirm = false; }
+    if (DNK()) { s.tsel = Math.min(7, s.tsel + 1); s.confirm = false; }
+  }
+  if (OKK()) { if (s.tsel < 5) openApp(APPS[s.tsel].id); else runOpt(opts[s.tsel - 5]); }
+}
+function buySel() { // compra direta: soma ao estoque e desconta da verba
+  const s = state, vs = slotsVis(), it = ITEMS.filter(i => i.slot === vs[s.tab].id)[s.sel];
+  if (s.closing) s.note = 'Compra recusada: o dia está encerrando.';
+  else if (s.rounds >= tune.rounds) s.note = 'Compra recusada: a última rodada já passou.';
+  else if (s.cash < it.cost()) s.note = 'Compra recusada: sem verba.';
+  else { s.cash -= it.cost(); s.stock[it.id]++; s.note = ''; events.push({ type: 'buy', id: it.id }); }
+}
+function shopUpdate(cl) {
+  const s = state, vs = slotsVis();
+  for (const h of cl) {
+    if (h.id.startsWith('tab:')) { s.tab = Number(h.id.slice(4)); s.sel = 0; s.note = ''; }
+    else if (h.id.startsWith('item:')) { s.sel = Number(h.id.slice(5)); buySel(); }
+  }
+  if (LTK()) { s.tab = (s.tab + vs.length - 1) % vs.length; s.sel = 0; s.note = ''; }
+  if (RTK()) { s.tab = (s.tab + 1) % vs.length; s.sel = 0; s.note = ''; }
+  const n = ITEMS.filter(i => i.slot === vs[s.tab].id).length; s.sel = Math.min(s.sel, n - 1);
+  if (UPK()) s.sel = (s.sel + n - 1) % n;
+  if (DNK()) s.sel = (s.sel + 1) % n;
+  if (OKK()) buySel();
+}
+function mailUpdate(cl) {
+  const s = state, ms = s.mails;
+  for (const h of cl) {
+    if (h.id.startsWith('mail:')) s.msel = Number(h.id.slice(5));
+    else if (h.id.startsWith('reply:')) answer(Number(h.id.slice(6)));
+  }
+  if (ms.length) { if (UPK()) s.msel = (s.msel + Math.min(ms.length, 9) - 1) % Math.min(ms.length, 9); if (DNK()) s.msel = (s.msel + 1) % Math.min(ms.length, 9); }
+  ['Digit1', 'Digit2', 'Digit3'].forEach((c, i) => { if (pressed(c)) answer(i); });
+  if (ms[s.msel]) ms[s.msel].read = true;
+}
+function answer(i) { // a resposta só fica registrada e muda o tom do colega; nunca mexe em verba, estoque ou índice
+  const s = state, e = s.mails[s.msel];
+  if (e && e.replies && e.answered === null && e.replies[i]) { e.answered = i; s.tone = e.replies[i].tone; events.push({ type: 'resposta', tone: s.tone }); }
+}
+function upgrade(i) {
+  const s = state, k = MK()[i]; if (!k) return;
+  const lv = s.lv[k];
+  if (lv >= 3) { s.note = 'Nível máximo.'; return; }
+  const cost = tune['up_c' + (lv + 1)];
+  if (s.points < cost) { s.note = `Faltam ${cost - s.points} pontos.`; return; }
+  s.points -= cost; s.lv[k] = lv + 1; s.note = `Melhoria aplicada: ${ST[k].name} nível ${lv + 1}.`; events.push({ type: 'melhoria', k, lv: lv + 1 });
+}
+function maintUpdate(cl) {
+  const s = state, n = MK().length;
+  for (const h of cl) {
+    if (h.id.startsWith('row:')) s.msel = Number(h.id.slice(4));
+    else if (h.id.startsWith('up:')) { s.msel = Number(h.id.slice(3)); upgrade(s.msel); }
+  }
+  if (UPK()) s.msel = (s.msel + n - 1) % n;
+  if (DNK()) s.msel = (s.msel + 1) % n;
+  if (OKK()) upgrade(s.msel);
+}
+function planUpdate(cl, raw) {
+  const s = state;
+  for (const c of raw) {
+    if (c.x < PM.x || c.x > PM.x + 640 * PM.k || c.y < PM.y || c.y > PM.y + 262 * PM.k) continue;
+    const lx = logicX(c.x), ly = logicY(c.y);
+    const hitK = Object.keys(ST).find(k => MOVABLE.includes(k) && on(k) && lx >= ST[k].x && lx <= ST[k].x + ST[k].w && ly >= ST[k].y && ly <= ST[k].y + ST[k].h);
+    if (!s.drag) { if (hitK) { s.drag = { k: hitK }; s.note = ''; } else s.note = 'Clique primeiro numa estação.'; continue; }
+    const d = s.drag, b = ST[d.k]; s.drag = null;
+    if (hitK === d.k) continue; // clicar de novo na mesma estação cancela
+    const why = layoutOk(d.k, snap12(lx - b.w / 2), snap12(ly - b.h / 2));
+    s.note = why ? `Posição inválida: ${why}.` : `${b.name} movida.`;
+    if (!why) events.push({ type: 'layout', k: d.k });
+  }
+}
+function terminalUpdate() {
+  const s = state, raw = s.uiClicks || [], cl = raw.map(hitAt).filter(Boolean);
+  if (s.app && cl.some(h => h.id === 'back')) { s.app = null; s.drag = null; s.note = ''; return; }
+  if (!s.app) { deskUpdate(cl); return; }
+  if (pressed('Escape')) { if (s.drag) s.drag = null; else { s.app = null; s.note = ''; } return; }
+  ({ shop: shopUpdate, rel: () => {}, mail: mailUpdate, maint: maintUpdate, plan: planUpdate })[s.app](cl, raw);
 }
 function closeDay(kind) {
   const s = state, loan = s.loansToday * tune.loan, result = s.cash - tune.budget - loan;
@@ -1001,6 +1272,7 @@ function closeDay(kind) {
     if (s.band !== s.dayBand) b.rh = s.band > s.dayBand ? RH.elogio : RH.formal;
     else b.rh = s.band >= 2 ? RH.neutra : RH.formal;
   }
+  if (kind !== 'demissao') s.days.push({ day: s.day, result, warn: b.warn, kind });
   s.balanco = b; s.closing = true; s.mode = 'balanco'; s.confirm = false;
   events.push({ type: 'balanco', kind, result });
 }
@@ -1009,6 +1281,7 @@ function balancoUpdate() {
   if (!OKK()) return;
   if (b.kind === 'demissao') { // o dia é refeito; índice e históricos voltam ao começo do dia
     const sn = s.snap; s.indice = sn.indice; s.band = sn.band; s.hist = { ...sn.hist }; s.hist.redo++;
+    s.points = sn.points; s.lv = { ...sn.lv }; applyPos(sn.pos); s.mails = JSON.parse(JSON.stringify(sn.mails)); s.days = JSON.parse(JSON.stringify(sn.days)); s.tone = sn.tone;
     startDay(true);
   } else if (s.day >= tune.days) {
     s.gained = `${tune.days} dias de expediente concluídos`; scene = 'results';
@@ -1061,8 +1334,8 @@ const scenes = {
       state.t += dt;
       if (state.radio.t > 0) state.radio.t -= dt;
       if (state.recadoT > 0 && (state.recadoT -= dt) <= 0 && state.recado.startsWith('RH')) state.recado = 'A Empresa agradece a sua presença.';
-      state.clicked = state.mode !== 'walk' && clicks.length > 0;
-      if (state.mode !== 'walk') clicks.length = 0;
+      state.uiClicks = state.mode !== 'walk' ? clicks.splice(0) : [];
+      state.clicked = state.uiClicks.length > 0;
       MODES[state.mode](dt);
     },
     draw() {

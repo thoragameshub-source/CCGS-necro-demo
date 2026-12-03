@@ -54,6 +54,16 @@ window.CONFIG = {
   mg_great: v(0.05, 0.01, 0.2, 0.01),    // meia largura da zona "ótimo"
   mg_bonus_good: v(0.05, 0, 0.5, 0.01), mg_bonus_great: v(0.10, 0, 0.5, 0.01), // bônus no efeito principal da estação
 
+  // ---- Melhorias de estação (design/gdd/estacoes.md): pontos por vitória, custo por nível e efeitos ----
+  pts_win: v(1, 0, 5, 1),                // pontos de melhoria por vitória
+  up_c1: v(1, 0, 10, 1), up_c2: v(2, 0, 10, 1), up_c3: v(3, 0, 10, 1), // custo do nível 1, 2 e 3 (em pontos)
+  up_junc_hp: v(0.10, 0, 1, 0.05),       // Junção N1: bônus de Vida do corpo
+  up_resur_min: v(0.6, 0.1, 1, 0.1),     // Ressurreição N1: novo mínimo da Runa Instável
+  up_resur_ret: v(0.1, 0, 1, 0.1),       // Ressurreição N2: bônus no multiplicador de retorno da runa
+  up_arm_eff: v(0.2, 0, 1, 0.05),        // Armamento N1: bônus de efeito do equipamento
+  up_arm_res: v(1, 0, 5, 1),             // Armamento N3 (provisório): resistência
+  up_auto_q: v(1, 0, 2, 1),              // N3 de Junção e Ressurreição: resultado fixo do minigame (0 normal, 1 bom, 2 ótimo)
+
   // ---- Arena ----
   tick: v(0.6, 0.2, 1.5, 0.05),          // segundos por turno
   killReward: v(15, 0, 60, 1),           // moedas por caçador abatido
