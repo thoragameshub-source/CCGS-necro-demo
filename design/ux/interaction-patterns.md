@@ -1,0 +1,247 @@
+# Interaction Pattern Library
+
+> **Status**: In Design
+> **Author**: user + ux-designer
+> **Last Updated**: 2026-12-05
+> **Template**: Interaction Pattern Library
+
+---
+
+## Overview
+
+Demo web de Necromancia Corporativa, jogável no navegador do celular em paisagem. Toque e mouse são entradas iguais; o teclado é só atalho no desktop e nenhuma ação depende dele. Base lógica 640×360, grade de 24 px. Os valores em CSS px assumem uma tela de ~844×390 (escala ~1,08×) e são metas não medidas em aparelho; o spike (`production/spikes/web-export-spike-plan.md`) confirma. Achados que motivam estes padrões: `prototypes/web-export-spike/RESULTS.md`.
+
+---
+
+## Pattern Catalog
+
+| ID | Padrão | Categoria | Usado em |
+|---|---|---|---|
+| P1 | Escala fracionária com tarjas | Layout | todas as telas |
+| P2 | Alvo de toque | Input | todo controle |
+| P3 | Texto legível | Data Display | todas as telas |
+| P4 | Orientação e navegador | Overlay | jogo inteiro |
+| P5 | Moldura de tela | Layout | todas as telas |
+| P6 | Lista selecionável + ação | Input | Shopping, Armamento, Junção, Ressurreição, Alquimia, Manutenção, E-mails |
+| P7 | Botão desabilitado com motivo | Feedback | todo botão de ação |
+| P8 | Encaixe e pré-visualização | Input | Junção, Ressurreição, Armamento |
+| P9 | Minigame de toque único | Input | Junção, Ressurreição |
+| P10 | Controles da Arena | Input | Arena |
+| P11 | Arrastar e soltar | Input | Planta |
+
+---
+
+## Patterns
+
+### P1. Escala fracionária com tarjas
+
+**Category**: Layout
+**Used In**: todas as telas
+
+**Description**: O canvas 640×360 é escalado sem cortar nada; a sobra vira tarja preta.
+
+**Specification**:
+- Escala = min(larguraVisível/640, alturaVisível/360), proporção 16:9 mantida.
+- Altura visível por `100dvh`, recalculada em `resize` e `orientationchange`.
+- Filtro nearest, sem suavização. Em celular a escala fica abaixo de 2×, então os pixels saem levemente irregulares (aceito).
+- Desktop e tablet usam a mesma regra.
+
+**When to Use**: sempre.
+**When NOT to Use**: nunca recortar conteúdo para caber.
+
+---
+
+### P2. Alvo de toque
+
+**Category**: Input
+**Used In**: todo controle interativo
+
+**Description**: Toda ação tem área sensível mínima de 40×40 lógicos (~44 CSS px); o desenho pode ser menor.
+
+**Specification**:
+- Área sensível mínima 40×40 lógicos, expandida em volta do desenho (ex.: botão de 24 px).
+- Espaçamento mínimo de 4 px lógicos entre áreas; sem sobreposição.
+- Ação no `pointerdown`; realce imediato (1 quadro) e som de clique.
+- CSS `touch-action: none` e `user-select: none` no canvas: sem zoom por duplo toque nem rolagem da página.
+- Sem hover: dicas e descrições aparecem em toque curto (selecionar) ou em painel fixo.
+- Ação destrutiva ou cara (comprar, descartar): só quando o evento é de toque (`pointerType == "touch"`), segundo toque no mesmo botão, que vira "Confirmar?" por 2 s. Com mouse ou teclado a ação é direta (decisão do terminal: o jogo não pode ser lento no desktop).
+- Teclado (W/S, setas, Enter, E, Esc) continua como atalho no desktop; cada atalho tem botão equivalente.
+
+**When to Use**: todo controle.
+**When NOT to Use**: n/a.
+
+---
+
+### P3. Texto legível
+
+**Category**: Data Display
+**Used In**: todas as telas
+
+**Description**: Dois tamanhos de texto, pelo papel na decisão do jogador.
+
+**Specification**:
+- 12 px lógicos (~13 CSS px): texto de decisão (preços, resultados, botões de poção, e-mails).
+- 8 px lógicos (~9 CSS px): só rótulos curtos, legendas e flavor que não bloqueiam decisão.
+- Contraste mínimo 4,5:1 sobre o fundo; cores definidas pela art bible (ainda inexistente).
+- A spec de cada tela lista qual texto é "de decisão".
+
+**When to Use**: toda tela.
+**When NOT to Use**: n/a.
+
+---
+
+### P4. Orientação e navegador
+
+**Category**: Overlay
+**Used In**: jogo inteiro
+
+**Description**: Em retrato o jogo pausa e pede para girar o celular; sem fullscreen forçado.
+
+**Specification**:
+- Retrato: tela cheia "Gire o celular"; o tempo da Arena e dos minigames para.
+- Ao voltar para paisagem retoma de onde parou, sem perder estado.
+- Sem fullscreen forçado nem trava de orientação.
+- Botão opcional "Tela cheia", visível só onde `requestFullscreen` existe (Android Chrome); no iPhone Safari não aparece.
+- A barra do navegador pode reduzir a altura visível: P1 se adapta; cada spec de tela confirma que seus alvos sobrevivem a ~340 px de altura.
+- Aba em segundo plano: pausa e retoma ao voltar.
+
+**When to Use**: sempre ativo.
+**When NOT to Use**: n/a.
+
+### P5. Moldura de tela
+
+**Category**: Layout
+**Used In**: todas as telas
+
+**Description**: Três faixas fixas em todas as telas.
+
+**Specification**:
+- Barra de estado em cima (24 px): saldo, rodada, luz de verba, botão Voltar (40×40, substitui Esc).
+- Conteúdo no meio (296 px).
+- Barra de ações embaixo (40 px).
+- A barra de estado aparece em todo app do terminal (`terminal.md`).
+- Margem de 8 px; nada importante nos 8 px das bordas.
+
+**When to Use**: toda tela.
+**When NOT to Use**: Arena em luta usa a faixa inferior do P10.
+
+---
+
+### P6. Lista selecionável + ação
+
+**Category**: Input / Data Display
+**Used In**: Shopping, Armamento, Junção, Ressurreição, Alquimia, Manutenção, E-mails
+
+**Description**: Lista de linhas, painel de detalhe fixo e botão de ação na barra de ações.
+
+**Specification**:
+- Linhas de 40 px com 4 px de espaço, ~6 por tela. Excesso usa paginação com botões ▲/▼ de 40×40; sem rolagem por arrastar.
+- Um toque seleciona e mostra o detalhe no painel fixo (equivalente do hover, proibido pelo P2).
+- Comprar, equipar e fabricar usam a confirmação de 2 toques do P2.
+- Teclado: W/S ou setas movem a seleção; Enter aciona o botão.
+
+**When to Use**: escolher um item entre vários.
+**When NOT to Use**: escolha entre 2 a 3 opções fixas (usar botões diretos).
+
+---
+
+### P7. Botão desabilitado com motivo
+
+**Category**: Feedback
+**Used In**: todo botão de ação
+
+**Description**: Botão desabilitado continua tocável e diz por quê.
+
+**Specification**:
+- Linha fixa acima da barra de ações com o motivo escrito (ex.: "falta runa").
+- Cor não é o único sinal: o rótulo muda e o ícone ganha cadeado.
+- Cobre as recusas do Armamento e a receita sem ingrediente da Alquimia.
+
+**When to Use**: sempre que uma ação estiver indisponível.
+**When NOT to Use**: poção sem estoque na Arena (o botão some; ver P10).
+
+---
+
+### P8. Encaixe e pré-visualização
+
+**Category**: Input
+**Used In**: Junção, Ressurreição, Armamento
+
+**Description**: Montar a criatura em encaixes tocáveis com resultado visível.
+
+**Specification**:
+- Encaixes são alvos de 40×40 (5 peças na Junção; runa; equipamento).
+- Tocar o encaixe abre a lista de estoque (P6) filtrada para ele; tocar um item preenche; tocar o encaixe cheio esvazia.
+- Pré-visualização da criatura e soma de Vida, Força e Resistência sempre visíveis, atualizadas no mesmo quadro do toque.
+- Eficácia contra a onda por inimigo: ícone + texto "eficaz / normal / fraco", nunca só cor.
+
+**When to Use**: telas de montagem.
+**When NOT to Use**: n/a.
+
+---
+
+### P9. Minigame de toque único
+
+**Category**: Input
+**Used In**: Junção, Ressurreição
+
+**Description**: Barra curta com marcador e zona; um toque decide.
+
+**Specification**:
+- Até 3 s. A área de toque é a tela inteira acima da barra de ações, não só a zona.
+- Só o primeiro toque conta. Resposta "normal / bom / ótimo" no mesmo quadro, com texto.
+- Botão Pular de 40×40 sempre visível. Pular ou errar dá "normal", sem perda de material.
+- Espaço e Enter também acionam no desktop.
+
+**When to Use**: apenas nas estações com minigame.
+**When NOT to Use**: Armamento, Alquimia e Forja não têm minigame.
+
+---
+
+### P10. Controles da Arena
+
+**Category**: Input
+**Used In**: Arena
+
+**Description**: Faixa inferior de 40 px durante a luta, com velocidade e poções.
+
+**Specification**:
+- Pausa, 1x, 2x, 4x e Pular (5 × 40 px + espaços de 4 px = 216 px) à esquerda; poções à direita.
+- Poção: botão de 40×40 por poção em estoque (ícone, quantidade, atalho 1/2/3 no desktop). Sem estoque, o botão some.
+- Usar poção é um toque só, sem confirmação (acontece durante a luta). O botão desabilita no turno em que não pode ser usado, com o motivo pelo P7.
+- Aguardando: "Soltar a criatura" na barra de ações. Resolvida: "Coletar" no lugar do Enter.
+- Esc sai só em Aguardando; em celular o Voltar do P5 faz o mesmo.
+
+**When to Use**: Arena.
+**When NOT to Use**: n/a.
+
+---
+
+### P11. Arrastar e soltar
+
+**Category**: Input
+**Used In**: Planta
+
+**Description**: Único gesto de arrastar do jogo, com alternativa por dois toques.
+
+**Specification**:
+- Alternativa sem arrastar: tocar o objeto, depois tocar o destino; destino válido destacado com ícone + contorno, não só cor.
+- Posição inválida: aviso escrito (P7). Planta bloqueada: só leitura, sem alvos.
+- Células da grade de pelo menos 24 px.
+
+**When to Use**: Planta.
+**When NOT to Use**: qualquer outra tela (usar P6 ou P8).
+
+---
+
+## Gaps & Patterns Needed
+
+[To be designed]
+
+---
+
+## Open Questions
+
+- Quantas linhas de lista cabem em ~340 px de altura visível (P5/P6): o spike confirma em aparelho.
+- Regra de pausa por orientação quando o minigame (P9) está rodando: reinicia ou retoma de onde parou?
+- Som: só toca depois do primeiro toque. Definir o gesto de "iniciar" e o aviso de som (P4 ou tela de título).

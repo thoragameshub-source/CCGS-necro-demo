@@ -21,11 +21,11 @@
 <!-- to scope interaction specs, test helpers, and implementation to the correct input methods. -->
 
 - **Target Platforms**: Web (export HTML5 para itch.io)
-- **Input Methods**: Keyboard/Mouse (principal), Gamepad e Touch parciais
-- **Primary Input**: Keyboard/Mouse (point and click: clicar no chão move, clicar numa estação usa)
+- **Input Methods**: Toque e Mouse (igualmente principais), Teclado como atalho; Gamepad parcial
+- **Primary Input**: Toque e Mouse (point and click: tocar/clicar no chão move, numa estação usa)
 - **Gamepad Support**: Partial
-- **Touch Support**: Partial
-- **Platform Notes**: 2D pixel art em 640×360 com grade de 24 px, ampliado em números inteiros. Demo/jam (goal: jam). Sem interações só de hover; W/S, setas, Enter/E e Esc funcionam em todas as telas. Export web exige o renderer Compatibility.
+- **Touch Support**: Full
+- **Platform Notes**: 2D pixel art em 640×360 com grade de 24 px, escala fracionária com proporção mantida e tarjas (celular em paisagem; ver `design/ux/interaction-patterns.md`). Alvos de toque de 40×40 lógicos no mínimo. Demo/jam (goal: jam). Sem interações só de hover; W/S, setas, Enter/E e Esc funcionam em todas as telas. Export web exige o renderer Compatibility.
 
 ## Naming Conventions
 
