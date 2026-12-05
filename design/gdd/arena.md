@@ -30,7 +30,7 @@ A Arena é o palco onde a criatura montada luta sozinha contra uma onda de três
    5. Se a Vida da criatura chega a 0, a luta termina em **derrota**.
    6. Runa de Sombra: uma vez por luta, com Vida a 30% ou menos, cura 25 (tampado na Vida máxima).
 3. **Sem teto de turnos:** todo golpe causa pelo menos 1, então a luta sempre termina.
-4. **Pausa e velocidade:** Espaço pausa e retoma; 1x/2x/4x divide o turno pelo fator; "Pular" resolve o resto da luta de uma vez. Só muda o ritmo: sem lançamentos do jogador, o resultado é o mesmo, pois o `rng` semeado é consumido na mesma ordem. Com poções, o resultado depende do turno em que cada lançamento entrou (registrado no passo 0); a mesma sequência de lançamentos por turno repete a luta.
+4. **Pausa e velocidade:** Espaço pausa e retoma; 1x/2x/4x (botões, ou ←/→ no teclado) divide o turno pelo fator; "Pular" resolve o resto da luta de uma vez. Só muda o ritmo: sem lançamentos do jogador, o resultado é o mesmo, pois o `rng` semeado é consumido na mesma ordem. Com poções, o resultado depende do turno em que cada lançamento entrou (registrado no passo 0); a mesma sequência de lançamentos por turno repete a luta.
 5. **Fim da luta:** tela de resultado com vitória ou derrota, abates e retorno. O jogador confirma e a criatura é consumida (vitória ou derrota).
 6. **Retorno:** `round((abates × 15 + (vitória ? 20 : 0)) × retorno da runa)`. O retorno da runa vem da Criatura (mais o bônus da Ressurreição).
 7. **Drops e blueprint** (Forja, `forja.md`): cada abate solta 1 matéria-prima do tipo do inimigo (vale mesmo numa derrota); vencer a 5ª rodada do dia entrega 1 blueprint.
@@ -100,15 +100,15 @@ A Arena é o palco onde a criatura montada luta sozinha contra uma onda de três
 
 - **Golpe:** o número aparece no mesmo quadro em que o dano é aplicado e sobe por 0,9 s.
 - **Ritmo (alvo, a validar em jogo):** 0,6 s por turno a 1x; uma luta de 3 inimigos de 10 a 20 s; a 4x, de 3 a 5 s.
-- **Resposta:** Espaço, 1x/2x/4x e "Pular" respondem no mesmo quadro, sem animação de transição. Trocar a velocidade nunca reinicia o turno em andamento.
+- **Resposta:** Espaço, ←/→, os botões 1x/2x/4x e "Pular" respondem no mesmo quadro, sem animação de transição. Trocar a velocidade nunca reinicia o turno em andamento.
 - **Resultado:** a tela de resultado aparece logo após o último golpe e espera o jogador (nada confirma sozinho).
 
 ## UI Requirements
 
-- Tela da Arena em 3 estados: **Aguardando** (onda com stats e vulnerabilidades; "Soltar a criatura"), **Em luta** (figuras, barras, log da última ação, botões Pausa, 1x, 2x, 4x, Pular e, depois da Alquimia, os botões das poções em estoque) e **Resolvida** (vitória ou derrota, abates, retorno, ponto, linha de drops por matéria-prima e, na vitória da 5ª rodada, linha de blueprint; "Enter para coletar").
-- Atalhos: Enter confirma, Espaço pausa, 1, 2 e 3 trocam a velocidade, Esc sai só em Aguardando.
+- Tela da Arena em 3 estados: **Aguardando** (onda com stats e vulnerabilidades; "Soltar a criatura"), **Em luta** (figuras, barras, log da última ação, botões Pausa, 1x, 2x, 4x, Pular e, depois da Alquimia, os botões das poções em estoque) e **Resolvida** (vitória ou derrota, abates, retorno, ponto, linha de drops por matéria-prima e, na vitória da 5ª rodada, linha de blueprint; botão "Coletar", com Enter como atalho).
+- Atalhos: Enter confirma, Espaço pausa, ←/→ mudam a velocidade (1x, 2x, 4x), 1, 2 e 3 lançam as poções (`alquimia.md`), Esc sai só em Aguardando. Toda ação tem botão com alvo de pelo menos 40×40 lógicos; em toque, "Pular" pede um segundo toque ("Confirmar?"), pois é irreversível.
 - A tela mostra o tipo da criatura e a eficácia contra cada inimigo, para o jogador conferir a leitura que fez no dossiê.
-- 📌 **UX Flag — Arena:** na pré-produção, rode `/ux-design` para esta tela antes de escrever os epics.
+- **Spec de UX:** `design/ux/arena.md` (toque e paisagem, estados, atalhos, critérios de aceitação).
 
 ## Cross-References
 

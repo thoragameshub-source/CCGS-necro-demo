@@ -40,8 +40,8 @@ O pátio do goblin deixa de ter uma bancada única e passa a ter **estações**,
 
 6. **Pontos de melhoria:** +1 por **vitória** numa rodada (derrota não dá). Acumulam entre os dias. Cada estação tem 3 níveis; custo 1, 2 e 3 pontos *(provisório: 6 por estação, então 5 estações custam 30, e o máximo ganhável é 25: não dá para maximizar tudo)*. Melhorar só pelo app **Manutenção de Bancadas** (o terminal não abre na luta), sem reembolso.
 7. **Melhorias por nível** *(provisório)*:
-   - **Junção:** N1 +10% de Vida do corpo; N2 um segundo encaixe de sobressalente; N3 automatiza o minigame (resultado "bom" fixo).
-   - **Ressurreição:** N1 a Runa Instável sobe o mínimo de ×0,4 para ×0,6; N2 +0,1 no multiplicador de retorno da runa; N3 automatiza o minigame (resultado "bom" fixo).
+   - **Junção:** N1 +10% de Vida do corpo; N2 um segundo encaixe de sobressalente; N3 automatiza o minigame (resultado "ótimo" fixo, +10%).
+   - **Ressurreição:** N1 a Runa Instável sobe o mínimo de ×0,4 para ×0,6; N2 +0,1 no multiplicador de retorno da runa; N3 automatiza o minigame (resultado "ótimo" fixo, +10%).
    - **Armamento, Alquimia e Forja:** sem minigame; os níveis estão no GDD de cada uma.
      - **Armamento** (`armamento.md`): N1 +20% no efeito do equipamento; N2 segundo encaixe; N3 +1 de Resistência por equipamento (provisório).
      - **Alquimia** (`alquimia.md`): N1 +25% no efeito das poções; N2 2 lançamentos por luta; N3 2 poções por receita.
@@ -133,10 +133,10 @@ O pátio do goblin deixa de ter uma bancada única e passa a ter **estações**,
 
 - **Telas das estações:** Junção (encaixes, soma de status, minigame) e Ressurreição (corpo e runa, eficácia contra a onda, minigame), com motivo escrito em todo botão desabilitado.
 - **Manutenção de Bancadas** (terminal): lista das estações liberadas com nível, benefício de cada nível, custo em pontos e botão; saldo de pontos sempre visível.
-- **Planta** (terminal): mapa do pátio em escala, arrastar e soltar, aviso de posição inválida; só leitura quando bloqueada.
-- Texto de pelo menos 8 px lógicos; a cor nunca é o único sinal.
+- **Planta** (terminal): mapa do pátio em escala, arrastar e soltar, aviso de posição inválida (a Planta nunca fica bloqueada: o terminal só abre fora da luta e sem estação aberta).
+- Texto de decisão em 12 px lógicos e rótulos curtos em 8 px (`design/ux/interaction-patterns.md`, P3); alvos de toque de pelo menos 40×40; a cor nunca é o único sinal.
 
-📌 **UX Flag — Estações**: na pré-produção, rode `/ux-design` para as telas de Junção, Ressurreição, Manutenção de Bancadas e Planta antes de escrever épicos.
+**Spec de UX:** `design/ux/estacoes.md` (Junção, Ressurreição, Armamento e Alquimia) e `design/ux/terminal.md` (Manutenção de Bancadas e Planta).
 
 ## Cross-References
 
@@ -164,7 +164,7 @@ O pátio do goblin deixa de ter uma bancada única e passa a ter **estações**,
 11. **GIVEN** uma estação no nível 3, **WHEN** o app abre, **THEN** mostra "nível máximo" sem botão de melhoria.
 12. **GIVEN** uma luta em curso ou uma estação aberta, **WHEN** o jogador tenta abrir o terminal, **THEN** o desktop não abre e nada muda.
 13. **GIVEN** a chave `minigames` ligada e a Junção no nível 0, **WHEN** o jogador usa a Junção, **THEN** aparece o minigame de até 3 s; acertar a zona dá "ótimo" (+10%), clicar fora dá "normal" e pular dá "normal".
-14. **GIVEN** a Junção no nível 3, **WHEN** o jogador a usa, **THEN** o resultado é "bom" (+5%) sem minigame.
+14. **GIVEN** a Junção no nível 3, **WHEN** o jogador a usa, **THEN** o resultado é "ótimo" (+10%) sem minigame.
 15. **GIVEN** a chave `minigames` desligada, **WHEN** o jogador usa a Junção ou a Ressurreição, **THEN** não aparece minigame e o resultado é "normal".
 16. **GIVEN** o Armamento, a Alquimia ou a Forja, **WHEN** o jogador as usa, **THEN** nenhuma mostra minigame.
 17. **GIVEN** a Planta aberta fora de luta, **WHEN** o jogador arrasta a Junção para uma posição livre e válida, **THEN** a estação muda de lugar e o goblin chega até ela por um caminho existente.
@@ -188,4 +188,4 @@ O pátio do goblin deixa de ter uma bancada única e passa a ter **estações**,
 | 7 | O terminal e a arena podem ser reposicionados no futuro? | Diretor do jogo | Pós-MVP |
 | 8 | Coleção de miscelâneas decorativas: de onde vêm e quantas | Diretor do jogo + narrativa | Pós-MVP |
 | 9 | O minigame deve evoluir (outros tipos além do time clicker) ou ficar neste padrão no MVP? | Diretor do jogo | Depois do playtest |
-| 10 | O N3 da Junção e da Ressurreição fixa o resultado em "bom" (+5%), que é pior que acertar "ótimo" (+10%). Fixar em "ótimo" ou aceitar como conveniência? (`up_auto_q`) | Diretor do jogo | Depois do playtest |
+| 10 | ~~N3 fixo em "bom" (+5%), pior que acertar "ótimo"~~ Resolvida: o N3 fixa "ótimo" (+10%). O protótipo ainda usa `up_auto_q = 1` (bom); sincronizar para 2 | Diretor do jogo | Resolvida |

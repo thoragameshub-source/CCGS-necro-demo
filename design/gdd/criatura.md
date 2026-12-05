@@ -151,7 +151,7 @@ A criatura é o produto reanimado que o jogador monta na Junção com partes de 
 
 - **Montagem rápida e sem punição:** escolher e encaixar é imediato, sem minigame; o encaixe tem resposta visual no mesmo frame (a peça "trava" no lugar e a criatura se redesenha).
 - **A luta é para assistir:** a leitura é clara, com gatilhos e eficácia visíveis; o jogador entende por que ganhou ou perdeu sem ler números.
-- **Entrada:** mouse como principal nas estações; W/S, A/D, Enter e Esc também funcionam.
+- **Entrada:** toque e mouse igualmente principais nas estações; W/S, A/D, Enter e Esc funcionam como atalhos.
 
 ## UI Requirements
 

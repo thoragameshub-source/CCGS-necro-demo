@@ -127,17 +127,17 @@ Não é o único canal. A **HUD** continua sendo o ponto de exibição de verba,
 ## Game Feel
 
 - **Meta de sensação:** o terminal nunca é a parte lenta do dia. A lentidão burocrática mora no texto da Empresa, não nos cliques.
-- **Resposta:** todo clique tem resposta visual no mesmo frame; a troca de app é instantânea, sem animação de janela; comprar não pede diálogo de confirmação (só bater ponto e encerrar incompleto confirmam).
-- **Entrada:** mouse como principal; W/S e setas, Enter ou E e Esc funcionam em todas as telas, como já no protótipo.
+- **Resposta:** todo clique tem resposta visual no mesmo frame; a troca de app é instantânea, sem animação de janela; comprar não pede diálogo de confirmação; com mouse e teclado é direto, e em toque o primeiro toque vira "Confirmar?" por 2 s (só bater ponto e encerrar incompleto têm diálogo em qualquer entrada).
+- **Entrada:** toque e mouse igualmente principais; W/S e setas, Enter ou E e Esc funcionam como atalhos em todas as telas, como já no protótipo.
 
 ## UI Requirements
 
 - **Telas:** Desktop (ícones e painel de expediente), Shopping, Relatório, E-mails (lista, leitura e respostas), Confirmação de ponto e Balanço (já existe).
-- **Base:** 640×360 lógicos, texto de pelo menos 8 px lógicos (legível a partir de 14 px em 1080p).
+- **Base:** 640×360 lógicos, texto de decisão (preços, motivos, e-mails, botões) em 12 px lógicos e rótulos curtos em 8 px (`design/ux/interaction-patterns.md`, P3); alvos de toque de pelo menos 40×40.
 - **Estado visível:** a verba, a rodada atual e a luz de verba inconclusiva aparecem em todo app; controles na tela; motivo de todo botão desabilitado escrito.
 - **Acessibilidade:** requisitos do projeto ainda não definidos (`design/accessibility-requirements.md` não existe).
 
-📌 **UX Flag — Terminal**: este sistema tem requisitos de UI. Na pré-produção, rode `/ux-design` para criar uma especificação por tela (Desktop, Shopping, Relatório, E-mails) antes de escrever épicos.
+**Spec de UX:** `design/ux/terminal.md` (Desktop, Shopping, Relatório, E-mails, Manutenção, Planta e Confirmação).
 
 ## Cross-References
 
@@ -199,3 +199,4 @@ Não é o único canal. A **HUD** continua sendo o ponto de exibição de verba,
 | 5 | Apostas e action clicks na arena viram um app do terminal? | Diretor do jogo | Quando as apostas forem projetadas |
 | 6 | Sons do terminal e requisitos de acessibilidade | Áudio e UX | Na pré-produção |
 | 7 | Que interações fora do terminal dão profundidade à narrativa? | Diretor do jogo + narrativa | A definir |
+| 8 | O Depósito (vista do estoque, regra 5) não tem tela na spec de UX: vira aba "Estoque" no Shopping ou app próprio? | Diretor do jogo + UX | Antes de implementar o Shopping |

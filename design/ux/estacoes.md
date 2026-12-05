@@ -160,7 +160,7 @@ ALQUIMIA
 | Encaixe sem estoque | A lista do encaixe mostra só "nenhuma". |
 | Peça some do estoque com a tela aberta | O encaixe volta a "nenhuma" (ou à próxima disponível, nos obrigatórios) e aparece um aviso escrito. |
 | N2 | Surge o 6º encaixe (2º sobressalente). |
-| N3 | Sem minigame: resultado "bom" fixo; o texto "Automático: bom" aparece no lugar da barra. |
+| N3 | Sem minigame: resultado "ótimo" fixo; o texto "Automático: ótimo" aparece no lugar da barra. |
 | Chave `minigames` desligada | Sem minigame; resultado "normal". |
 | Minigame rodando | Barra com marcador por até 3 s; só o 1º toque conta; Pular sempre visível. |
 | Resultado | "normal / bom / ótimo" em texto, no mesmo quadro do toque; a tela volta ao pátio. |
@@ -370,7 +370,7 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que as e
 4. **GIVEN** um corpo ou criatura em espera, **WHEN** o jogador abre a Junção, **THEN** vê o corpo em espera e Montar fica desabilitado: "já há um corpo em espera".
 5. **GIVEN** a peça de um encaixe que some do estoque com a tela aberta, **WHEN** isso acontece, **THEN** o encaixe volta a "nenhuma" e aparece um aviso escrito.
 6. **GIVEN** Montar com a chave `minigames` ligada e a Junção no N0, **WHEN** o jogador toca Montar, **THEN** o minigame abre por até 3 s; o 1º toque define o resultado, os seguintes são ignorados, e Pular dá "normal".
-7. **GIVEN** a Junção ou a Ressurreição no N3, **WHEN** o jogador confirma, **THEN** nenhum minigame aparece e o resultado é "bom".
+7. **GIVEN** a Junção ou a Ressurreição no N3, **WHEN** o jogador confirma, **THEN** nenhum minigame aparece e o resultado é "ótimo".
 8. **GIVEN** a Ressurreição sem corpo ou sem runa, **WHEN** o jogador toca Reanimar, **THEN** nada é consumido e aparece "falta corpo" ou "falta runa".
 9. **GIVEN** uma runa escolhida na Ressurreição, **WHEN** a runa é tocada, **THEN** a tela mostra tipo, habilidade, retorno e a eficácia (ícone + texto) contra cada inimigo da onda.
 10. **GIVEN** o Armamento sem criatura, **WHEN** o jogador o abre, **THEN** Equipar fica desabilitado: "falta criatura reanimada".
@@ -396,7 +396,7 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que as e
 
 | # | Pergunta | Dono | Resolver até |
 |---|---|---|---|
-| 1 | No N3 o minigame é automático e "bom" fixo, pior que "ótimo" (estacoes OQ 10): aceitar ou subir o N3 para "ótimo"? | Design | Antes de balancear |
+| 1 | ~~N3 fixo em "bom"~~ Resolvida: o N3 fixa "ótimo" (+10%); o protótipo ainda usa `up_auto_q = 1` | Design | Resolvida |
 | 2 | Retrato durante o minigame: reinicia ou retoma de onde parou? (também em `interaction-patterns.md`) | UX | Spike |
 | 3 | O atalho Del/Backspace para esvaziar o encaixe é só conveniência do desktop: manter ou tirar? | UX | Pré-produção |
 | 4 | O Armamento fecha sozinho ao preencher o último encaixe: em toque isso pode surpreender; manter ou exigir Voltar? | UX | Spike em aparelho |
