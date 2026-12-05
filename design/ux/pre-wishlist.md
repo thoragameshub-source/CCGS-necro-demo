@@ -208,7 +208,7 @@ Com `prefers-reduced-motion`: nada muda (não há animação obrigatória). Nenh
 
 ## Accessibility
 
-Sem `design/accessibility-requirements.md`; esta seção registra só o que o componente garante.
+Nível comprometido em `design/accessibility-requirements.md`: Basic + 3 extras (movimento reduzido, alvos de 40 px, confirmação sem pressa). Esta seção registra o que o componente garante; ele não tem som nem brilho.
 
 - **Texto:** título, texto de apresentação, botão e link em 12 px lógicos (P3). Contraste mínimo 4,5:1, com as cores da art bible (ainda inexistente).
 - **Cor nunca é o único sinal:** o estado "já aberto" é texto e o botão muda de rótulo; a faixa recolhida é uma linha de texto.
@@ -217,7 +217,7 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que o co
 - **Sem tempo:** a única temporização é o aviso informativo de 2 s ("Link copiado").
 - **Privacidade e consentimento:** o texto de uso do e-mail fica visível antes do clique, e o aceite final é no formulário externo. Quem desliga a telemetria não perde o acesso ao botão.
 - **Aba nova:** abrir uma aba é anunciado no texto ("em outra aba") para quem não percebe a mudança.
-- **Não coberto:** leitor de tela (canvas) e remapeamento de teclas. Limitação conhecida até o nível de acessibilidade do projeto ser decidido.
+- **Não coberto:** leitor de tela (canvas) e remapeamento de teclas, registrados em Known Intentional Limitations do documento de acessibilidade.
 
 ---
 

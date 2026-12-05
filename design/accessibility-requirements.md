@@ -236,6 +236,6 @@ Nenhuma auditoria externa foi feita.
 | 5 | A Forja fica na demo? Se ficar, precisa de spec de UX com a mesma matriz | Brief | Antes de cortar |
 | 6 | Mostrar a legenda do Rádio Coach como texto fixo na Arena (estado Resolvida) | UX | Próxima revisão da Arena |
 | 7 | Limitar o brilho por golpe da Arena a 3 por segundo, independente da velocidade, e medir a 4× | UX + dev | Spike |
-| 8 | Adicionar o aviso de fotossensibilidade à tela inicial | UX | Próxima revisão da tela inicial |
+| 8 | ~~Adicionar o aviso de fotossensibilidade à tela inicial~~ Resolvida: aviso e AC 18 em `design/ux/tela-inicial.md` | UX | Resolvida |
 | 9 | Toast com tempo mínimo de 5 s (gap 4) e HUD com a cota à vista (gap 6) | UX | Quando os specs existirem |
 | 10 | Voz do Rádio Coach: haverá áudio? Se não, a legenda vira só texto | Áudio + brief | Pré-produção |

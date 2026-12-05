@@ -68,7 +68,7 @@ TELA INICIAL (640×360)
 │                  └──────────────────────────┘                    │
 │   Dados de uso anônimos (dia, vitórias, tempo) ajudam a melhorar │ y 272–300 (12 px,
 │   a demo. Sem nome nem e-mail.        [Política de privacidade]  │  2 linhas)
-│   [x] Enviar dados de uso                                        │ y 304–344
+│   [x] Enviar dados de uso       Contém efeitos de luz rápidos.   │ y 304–344
 │                                       Enter começa · M muda o som│ 8 px, só no desktop
 ```
 
@@ -77,7 +77,7 @@ TELA INICIAL (640×360)
 - **Topo direito (8 a 48 px):** Tela cheia (só onde `requestFullscreen` existe; no iPhone Safari não aparece) e Som (mudo). Ambos 40×40, separados por 4 px, com ícone + texto curto ("Som: ligado").
 - **Identidade (56 a 210 px):** marca (diamante da Empresa), título em 20 px, a frase em 12 px, e o goblin com a criatura em pixel art (reaproveita a arte do protótipo).
 - **Ação (220 a 260 px):** botão "TOQUE PARA COMEÇAR" (40 px de altura, 240 px de largura). Em desktop o rótulo muda para "CLIQUE OU ENTER PARA COMEÇAR".
-- **Privacidade (264 a 344 px):** aviso curto (y 272–300), link da política à direita (x ≥ 400, y 264–304, 4 px abaixo do Começar) e a caixa "Enviar dados de uso" à esquerda (x ≤ 320, y 304–344), ligada por padrão. Link e caixa não se sobrepõem.
+- **Privacidade (264 a 344 px):** aviso curto (y 272–300), link da política à direita (x ≥ 400, y 264–304, 4 px abaixo do Começar) e a caixa "Enviar dados de uso" à esquerda (x ≤ 320, y 304–344), ligada por padrão. À direita da caixa (x 336–624, y 312–336) fica o aviso de fotossensibilidade, "Contém efeitos de luz rápidos." (12 px, uma linha, não interativo). Link, caixa e aviso não se sobrepõem.
 - **Dica de teclado (8 px):** só no desktop (ponteiro fino); some em toque.
 - **Decisões:** o aviso de privacidade é um rascunho de texto, e a versão final precisa de revisão jurídica; o botão Começar libera o áudio e **não** entra em tela cheia (só o botão Tela cheia faz isso, sem forçar, como no P4).
 
@@ -214,23 +214,24 @@ Com `prefers-reduced-motion`: o botão não pulsa (destaque fixo). Nenhuma anima
 
 ## Accessibility
 
-Sem `design/accessibility-requirements.md`; esta seção registra só o que a tela garante.
+Nível comprometido em `design/accessibility-requirements.md`: Basic + 3 extras (movimento reduzido, alvos de 40 px, confirmação sem pressa). Esta seção registra o que a tela garante.
 
 - **Texto:** aviso, rótulos e botão em 12 px lógicos; título em 20 px; só a dica de teclado em 8 px (P3). Contraste mínimo 4,5:1, com as cores da art bible (ainda inexistente).
 - **Cor nunca é o único sinal:** os toggles têm ícone e texto ("ligado/desligado"), e a caixa de dados tem marca e texto.
 - **Alvos:** 40×40 lógicos no mínimo, com 4 px entre eles.
 - **Movimento:** o único movimento é o pulso do botão, fixo com `prefers-reduced-motion`.
 - **Sem tempo:** nenhuma ação é cronometrada; a única temporização é o aviso de 2 s de tela cheia indisponível, que é informativo.
+- **Fotossensibilidade (Basic):** o aviso "Contém efeitos de luz rápidos." fica visível antes do Começar.
 - **Privacidade:** o jogador pode recusar o envio de dados sem perder nada do jogo.
-- **Não coberto:** leitor de tela (canvas) e remapeamento de teclas. Limitação conhecida até o nível de acessibilidade do projeto ser decidido.
+- **Não coberto:** leitor de tela (canvas) e remapeamento de teclas, registrados em Known Intentional Limitations do documento de acessibilidade.
 
 ---
 
 ## Localization Considerations
 
 - Idioma da demo: pt-BR, textos em arquivo de strings (chave → texto), nunca dentro da tela.
-- Chaves próprias: "TOQUE PARA COMEÇAR", "CLIQUE OU ENTER PARA COMEÇAR", "Som: ligado", "Som: desligado", "Enviar dados de uso", "Tela cheia", "Sair da tela cheia", "Tela cheia indisponível", "Política de privacidade", o aviso de 2 linhas e o texto do modal.
-- Limites de caracteres (P3, com 40% de margem): botão Começar 20 (a largura de 240 px comporta até 34); aviso 60 por linha; rótulos de toggle 22; link da política 22. "TOQUE PARA COMEÇAR" tem 18 caracteres e cabe.
+- Chaves próprias: "TOQUE PARA COMEÇAR", "CLIQUE OU ENTER PARA COMEÇAR", "Som: ligado", "Som: desligado", "Enviar dados de uso", "Tela cheia", "Sair da tela cheia", "Tela cheia indisponível", "Política de privacidade", o aviso de 2 linhas, o aviso de fotossensibilidade e o texto do modal.
+- Limites de caracteres (P3, com 40% de margem): aviso de fotossensibilidade 40 (o texto tem 30); botão Começar 20 (a largura de 240 px comporta até 34); aviso 60 por linha; rótulos de toggle 22; link da política 22. "TOQUE PARA COMEÇAR" tem 18 caracteres e cabe.
 - O título do jogo ("Necromancia Corporativa") e a frase "A Empresa está ouvindo." são conteúdo de marca; entram na lista de tradução da Narrativa.
 - Outro idioma só troca o arquivo de strings.
 
@@ -256,6 +257,8 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que a te
 16. **GIVEN** a tela de Resultados, **WHEN** o jogador volta à tela inicial, **THEN** as escolhas de som e dados da sessão continuam como estavam.
 
 17. **GIVEN** a caixa "Enviar dados" ligada, **WHEN** o jogador alterna o som, desmarca a caixa e começa, **THEN** nenhum evento da sessão é enviado, inclusive o do som.
+
+18. **GIVEN** a tela inicial, **WHEN** ela abre, **THEN** o aviso "Contém efeitos de luz rápidos." aparece junto do aviso de privacidade, sem sobrepor a caixa de dados nem o link da política.
 
 **Evidência (UI, BLOCKING):** screenshots retidos em `production/qa/evidence/` da tela em paisagem (desktop e celular, com e sem tela cheia disponível), com o modal da política aberto e em retrato com o aviso.
 
