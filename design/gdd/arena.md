@@ -14,28 +14,29 @@ A Arena resolve sozinha, por turnos de 0,6 s, a luta da criatura montada contra 
 
 ## Overview
 
-A Arena é o palco onde a criatura montada luta sozinha contra uma onda de três inimigos por rodada. A luta é automática e por turnos (0,6 s): a criatura e o primeiro inimigo vivo trocam golpes, e as runas disparam habilidades com gatilho. O jogador não controla a luta: decide quase tudo antes (peças, runa, equipamento) e assiste, podendo pausar, ajustar a velocidade e, depois da Alquimia, lançar uma poção. O resultado de cada rodada (vitória ou derrota, abates e retorno em moedas, mais 1 ponto de melhoria por vitória) alimenta a verba, o Relatório e o índice do expediente. A Arena é onde o monster building é posto à prova: sem ela, montar não teria consequência. O jogador sente a tensão de **soltar uma criatura que ele montou e torcer por ela**, e o alívio ou a culpa de um resultado que foi consequência da própria escolha. Alquimia (poções) e apostas ficam como ganchos futuros.
+A Arena é o palco onde a criatura montada luta sozinha contra uma onda de três inimigos por rodada. A luta é automática e por turnos (0,6 s): a criatura e o primeiro inimigo vivo trocam golpes, e as runas disparam habilidades com gatilho. O jogador não controla a luta: decide quase tudo antes (peças, runa, equipamento) e assiste, podendo pausar, ajustar a velocidade e, depois da Alquimia, lançar uma poção. O resultado de cada rodada (vitória ou derrota, abates e retorno em moedas, mais 1 ponto de melhoria por vitória) alimenta a verba, o Relatório e o índice do expediente. A Arena é onde o monster building é posto à prova: sem ela, montar não teria consequência. O jogador sente a tensão de **soltar uma criatura que ele montou e torcer por ela**, e o alívio ou a culpa de um resultado que foi consequência da própria escolha. A Alquimia (poções lançadas pelo jogador) já faz parte da luta; apostas ficam como gancho futuro.
 
 ## Detailed Design
 
 ### Core Rules
 
 1. **Entrada:** a luta só começa com uma criatura reanimada e a onda do dia/rodada (3 inimigos, definida por Inimigos). O jogador abre a Arena e confirma (Enter ou clique). Sem criatura, a Arena só mostra a onda e não deixa iniciar.
-2. **Turno** (0,6 s, `tick`): ordem fixa, sem iniciativa sorteada.
-   1. No turno 1, a runa de Fogo golpeia o primeiro inimigo vivo (gatilho de início, dano fixo 8).
+2. **Turno** (0,6 s, `tick`): ordem fixa, sem iniciativa sorteada. Os valores dos gatilhos das runas (Fogo 8, Gelo N=3, Sombra 30% e cura 25) são da tabela de runas em `criatura.md`; esta seção só define quando eles rodam.
+   0. **Poção:** se o jogador lançou uma poção desde o turno anterior, o efeito entra agora, antes de qualquer golpe (`alquimia.md`), e o lançamento fica registrado com o número do turno.
+   1. No turno 1, a runa de Fogo golpeia o primeiro inimigo vivo (gatilho de início): dano = `max(1, round(8 × eficácia do Fogo contra aquele inimigo) − Resistência do inimigo)`.
    2. A criatura golpeia o **primeiro inimigo vivo**: dano = `max(1, round(Força × eficácia) − Resistência)` (regras de Inimigos). A runa Instável multiplica a Força do golpe (×0,4 a ×1,8).
    3. Se não resta inimigo vivo, a luta termina em **vitória**.
    4. O inimigo golpeado, se vivo, revida: dano = `max(1, Força − (Resistência da criatura + passiva contra o tipo do ataque))`. Só o primeiro inimigo vivo ataca; os outros esperam. Com runa de Gelo, no turno múltiplo de N (3) ele **não revida**.
    5. Se a Vida da criatura chega a 0, a luta termina em **derrota**.
    6. Runa de Sombra: uma vez por luta, com Vida a 30% ou menos, cura 25 (tampado na Vida máxima).
 3. **Sem teto de turnos:** todo golpe causa pelo menos 1, então a luta sempre termina.
-4. **Pausa e velocidade:** Espaço pausa e retoma; 1x/2x/4x divide o turno pelo fator; "Pular" resolve o resto da luta de uma vez. Só muda o ritmo: o resultado é o mesmo, pois o `rng` semeado é consumido na mesma ordem.
+4. **Pausa e velocidade:** Espaço pausa e retoma; 1x/2x/4x divide o turno pelo fator; "Pular" resolve o resto da luta de uma vez. Só muda o ritmo: sem lançamentos do jogador, o resultado é o mesmo, pois o `rng` semeado é consumido na mesma ordem. Com poções, o resultado depende do turno em que cada lançamento entrou (registrado no passo 0); a mesma sequência de lançamentos por turno repete a luta.
 5. **Fim da luta:** tela de resultado com vitória ou derrota, abates e retorno. O jogador confirma e a criatura é consumida (vitória ou derrota).
 6. **Retorno:** `round((abates × 15 + (vitória ? 20 : 0)) × retorno da runa)`. O retorno da runa vem da Criatura (mais o bônus da Ressurreição).
 7. **Drops e blueprint** (Forja, `forja.md`): cada abate solta 1 matéria-prima do tipo do inimigo (vale mesmo numa derrota); vencer a 5ª rodada do dia entrega 1 blueprint.
 8. **Vitória:** soma o retorno, +1 ponto de melhoria e índice +2. **Derrota:** soma só o retorno parcial dos abates (sem bônus de vitória), sem ponto, índice −1.
 9. **Registro:** cada luta grava a linha da rodada (nomes dos inimigos, resultado, abates, retorno), lida pelo Relatório.
-10. **O jogador só age lançando poções** (Alquimia, `alquimia.md`: 1 por luta, 2 no N2; só com a luta em andamento, nunca pausada) e não abre o terminal nem estações. Apostas são gancho, fora do MVP.
+10. **O jogador só age lançando poções** (Alquimia, `alquimia.md`: 1 por luta, 2 no N2; só com a luta em andamento, nunca pausada) e não abre o terminal nem estações durante a luta (`terminal.md` regra 1). Apostas são gancho, fora do MVP.
 
 ### States and Transitions
 
@@ -81,12 +82,13 @@ A Arena é o palco onde a criatura montada luta sozinha contra uma onda de três
 | Criatura (`criatura.md`) | Depende | Hard | Recebe stats, tipo, runa, passivas e bônus de Estações; consome a criatura |
 | Inimigos (`inimigos.md`) | Depende | Hard | Recebe a onda de 3, seus stats e a tabela de eficácia |
 | Estações (`estacoes.md`) | Depende | Hard | A criatura vem da Ressurreição; a Arena devolve +1 ponto por vitória |
+| Armamento (`armamento.md`) | Depende | Hard | Recebe a criatura já equipada, com os bônus `eqb` e `eqr` somados |
 | Expediente *(sem GDD)* | Depende | Hard | Conta rodadas, cota, verba e índice (+2 vitória, −1 derrota) |
 | Terminal (`terminal.md`) | Dependente | Soft | O Relatório lê a linha de cada rodada; o Shopping recusa compra após a última rodada |
 | Alquimia (`alquimia.md`) | Dependente | Hard | O jogador lança poções durante a luta (cura, Resistência, Força) |
-| Forja *(sem GDD)* | Dependente | Soft | Drops dos inimigos abatidos viram matéria-prima (gancho) |
+| Forja (`forja.md`) | Dependente | Hard | Cada abate solta 1 matéria-prima e a vitória da 5ª rodada entrega 1 blueprint (regra 7) |
 
-**Bidirecionalidade:** `criatura.md`, `inimigos.md`, `estacoes.md` e `terminal.md` já listam a Arena. Forja e Expediente devem listá-la quando tiverem GDD (tier minimal: hoje não têm).
+**Bidirecionalidade:** `criatura.md`, `inimigos.md`, `estacoes.md`, `terminal.md`, `alquimia.md`, `armamento.md` e `forja.md` já listam a Arena. O Expediente deve listá-la quando tiver GDD (tier minimal: hoje não tem).
 
 ## Visual/Audio Requirements
 
@@ -103,7 +105,7 @@ A Arena é o palco onde a criatura montada luta sozinha contra uma onda de três
 
 ## UI Requirements
 
-- Tela da Arena em 3 estados: **Aguardando** (onda com stats e vulnerabilidades; "Soltar a criatura"), **Em luta** (figuras, barras, log da última ação, botões Pausa, 1x, 2x, 4x, Pular e, depois da Alquimia, os botões das poções em estoque) e **Resolvida** (vitória ou derrota, abates, retorno, ponto; "Enter para coletar").
+- Tela da Arena em 3 estados: **Aguardando** (onda com stats e vulnerabilidades; "Soltar a criatura"), **Em luta** (figuras, barras, log da última ação, botões Pausa, 1x, 2x, 4x, Pular e, depois da Alquimia, os botões das poções em estoque) e **Resolvida** (vitória ou derrota, abates, retorno, ponto, linha de drops por matéria-prima e, na vitória da 5ª rodada, linha de blueprint; "Enter para coletar").
 - Atalhos: Enter confirma, Espaço pausa, 1, 2 e 3 trocam a velocidade, Esc sai só em Aguardando.
 - A tela mostra o tipo da criatura e a eficácia contra cada inimigo, para o jogador conferir a leitura que fez no dossiê.
 - 📌 **UX Flag — Arena:** na pré-produção, rode `/ux-design` para esta tela antes de escrever os epics.
@@ -126,18 +128,21 @@ A Arena é o palco onde a criatura montada luta sozinha contra uma onda de três
 3. **GIVEN** criatura Físico (Força 12) contra inimigo com Resistência 2 e vulnerabilidade normal, **WHEN** o turno resolve, **THEN** o golpe causa 10.
 4. **GIVEN** um golpe que daria 0 ou menos, **WHEN** o turno resolve, **THEN** causa 1.
 5. **GIVEN** só o primeiro inimigo vivo ataca, **WHEN** a criatura o golpeia e ele sobrevive, **THEN** só ele revida e o dano usa `max(1, Força − (Resistência + passiva))`.
-6. **GIVEN** runa de Fogo, **WHEN** começa a luta, **THEN** o turno 1 tem um golpe de 8 do Fogo no primeiro inimigo antes do golpe normal.
+6. **GIVEN** runa de Fogo contra um Caçador (fraco a Fogo, Resistência 0), **WHEN** começa a luta, **THEN** o turno 1 tem um golpe do Fogo de `round(8 × 1,5) − 0 = 12` no primeiro inimigo antes do golpe normal; contra um Brutamontes (Resistência 2, normal a Fogo) o golpe é 6.
 7. **GIVEN** runa de Gelo, **WHEN** chega o turno 3, 6, 9…, **THEN** o inimigo vivo não revida.
 8. **GIVEN** runa de Sombra e Vida a 30% ou menos, **WHEN** o revide termina e a criatura está viva, **THEN** cura 25 uma única vez e a Vida não passa do máximo.
 9. **GIVEN** a Vida da criatura em 0 após um revide, **WHEN** a runa de Sombra estava disponível, **THEN** a luta termina em derrota sem cura.
 10. **GIVEN** o último inimigo cai no golpe da criatura, **WHEN** o turno resolve, **THEN** a luta termina em vitória sem revide.
 11. **GIVEN** a luta em andamento, **WHEN** o jogador aperta Espaço, **THEN** nenhum turno ocorre até apertar Espaço de novo.
-12. **GIVEN** a mesma semente e a mesma criatura, **WHEN** a luta roda a 1x e a 4x (e com "Pular"), **THEN** o resultado (vitória, abates, retorno) é idêntico.
+12. **GIVEN** a mesma semente, a mesma criatura e nenhum lançamento de poção, **WHEN** a luta roda a 1x e a 4x (e com "Pular"), **THEN** o resultado (vitória, abates, retorno) é idêntico. Com lançamentos, a mesma sequência de lançamentos por número de turno repete o resultado.
 13. **GIVEN** 2 abates e derrota, runa com retorno 1,0, **WHEN** o jogador confirma, **THEN** soma 30 à verba, sem ponto e com índice −1.
 14. **GIVEN** 3 abates e vitória, runa com retorno 1,5, **WHEN** o jogador confirma, **THEN** soma `round((3×15+20)×1,5) = 98`, +1 ponto e índice +2.
 15. **GIVEN** a tela de resultado, **WHEN** o jogador aperta Enter duas vezes seguidas, **THEN** o retorno e o ponto são coletados uma vez só.
 16. **GIVEN** a luta resolvida, **WHEN** o jogador abre o Relatório, **THEN** a rodada aparece com onda, resultado, abates e retorno.
 17. **GIVEN** a 5ª rodada concluída, **WHEN** o jogador confirma, **THEN** volta ao pátio com "Cota cumprida" e a Junção recusa nova montagem.
+18. **GIVEN** uma luta com 2 Caçadores e 1 Brutamontes abatidos, **WHEN** a tela de resultado aparece, **THEN** mostra a linha de drops "2 Couro Rachado, 1 Ferro Bruto" e o estoque ganha esses itens ao confirmar.
+19. **GIVEN** a vitória da 5ª rodada com blueprints pendentes, **WHEN** a tela de resultado aparece, **THEN** mostra a linha "Blueprint obtido: [item]"; numa rodada que não é a 5ª, ou numa derrota, a linha não aparece.
+20. **GIVEN** um lançamento de poção no turno 4, **WHEN** a luta é reexecutada com a mesma semente e o mesmo lançamento, **THEN** o efeito entra no início do turno 5 antes de qualquer golpe, e o resultado é idêntico.
 
 ## Open Questions
 
@@ -148,6 +153,6 @@ A Arena é o palco onde a criatura montada luta sozinha contra uma onda de três
 | 3 | Action clicks contínuos viram um app do terminal? | Diretor do jogo | Quando as apostas forem projetadas |
 | 4 | Inimigos com habilidade ou ação própria além do golpe | Diretor do jogo | Quando as interações na arena crescerem |
 | 5 | Mais de uma criatura por rodada (equipes)? | Diretor do jogo | Pós-MVP |
-| 6 | Drops dos inimigos para a Forja: o que cai e quando | Diretor do jogo | Quando a Forja for projetada |
+| 6 | ~~Drops dos inimigos para a Forja~~ Resolvida em `forja.md` e `inimigos.md`: 1 por abate, fixo por tipo | Diretor do jogo | Resolvida |
 | 7 | Salvar a luta em andamento (recarregar a página) | Diretor do jogo | Quando houver save |
 | 8 | Pausa, 1x/2x/4x e "Pular" ainda não existem no protótipo | Diretor do jogo | Próxima iteração da Arena |

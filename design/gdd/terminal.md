@@ -29,7 +29,7 @@ Não é o único canal. A **HUD** continua sendo o ponto de exibição de verba,
 
 ### Core Rules
 
-1. **Abrir e fechar.** Clicar na estação Terminal leva o goblin até ela e abre o desktop. Esc fecha. Fica disponível a qualquer hora do dia e não consome tempo. O dia só fecha pelo "Bater ponto" ou pelas saídas da verba inconclusiva.
+1. **Abrir e fechar.** Clicar na estação Terminal leva o goblin até ela e abre o desktop. Esc fecha. Fica disponível a qualquer hora do dia **fora da luta e sem tela de estação aberta** (a Arena e as estações consomem a entrada enquanto ativas) e não consome tempo. O dia só fecha pelo "Bater ponto" ou pelas saídas da verba inconclusiva.
 2. **Desktop (home).** Cinco ícones (Shopping, Relatório, E-mails, Manutenção de Bancadas e Planta; o de E-mails mostra um marcador de mensagem nova) e o **painel de expediente**: luz de verba inconclusiva, "Bater ponto", "Pedir empréstimo (50)" e "Encerrar expediente incompleto". Disponibilidade, confirmação e saídas por dia seguem o protótipo atual: bater ponto só depois da última rodada e com confirmação; empréstimo e encerramento só com a verba inconclusiva e conforme o dia (Dia 1: empréstimo ilimitado; Dias 2 e 3: 1 pedido; Dias 4 e 5: nenhum; encerramento incompleto nos Dias 2 a 5; do Dia 6 em diante, demissão recomendada).
 3. **Um app por vez.** Clicar no ícone abre o app em tela cheia. "Voltar" ou Esc volta ao desktop.
 4. **Shopping.** Catálogo das peças, runas e (depois do Armamento) equipamentos da Criatura, mais, depois da liberação, a aba **Ingredientes** (Pó de Osso e Bile Cinzenta, da Alquimia, a partir do Dia 3) e a aba **Materiais** (Aço Bruto, 15, da Forja, a partir do Dia 4), com custo e efeito, e o estoque atual. Os drops dos inimigos não são vendidos. O catálogo cresce com as estações liberadas (`estacoes.md`). A **compra é direta**: soma o item ao estoque e desconta da verba. É recusada sem verba, depois da última rodada ou com o dia encerrando. Os valores vêm da fonte única do protótipo (`config.js`).
@@ -95,6 +95,8 @@ Não é o único canal. A **HUD** continua sendo o ponto de exibição de verba,
 | Estoque e catálogo de itens | Hard | O Shopping grava no estoque e lê custos e efeitos |
 | Arena e rodadas | Hard | O Relatório lê o registro de cada rodada (onda, resultado, abates, retorno) |
 | Criatura (`design/gdd/criatura.md`) | Soft | O Relatório lê status e runa da criatura de cada rodada; o Shopping vende as partes, runas e equipamentos dela |
+| Estações (`design/gdd/estacoes.md`) | Hard | Os apps Manutenção de Bancadas e Planta leem e alteram níveis, pontos e posições; o catálogo do Shopping cresce com as liberações |
+| Armamento (`design/gdd/armamento.md`) | Soft | O Shopping vende Lâmina Enferrujada e Placa de Ferro a partir do Dia 2 |
 | Alquimia (`design/gdd/alquimia.md`) | Soft | O Shopping vende os ingredientes (aba Ingredientes, a partir do Dia 3) |
 | Forja (`design/gdd/forja.md`) | Soft | O Shopping vende o Aço Bruto (aba Materiais, a partir do Dia 4) |
 | Índice de eficiência e RH | Soft | O RH emite comunicados que viram e-mails; o terminal nunca lê pontos |
@@ -109,14 +111,14 @@ Não é o único canal. A **HUD** continua sendo o ponto de exibição de verba,
 | Depósito | Soft | Passa a ser a vista do estoque; a compra sai dele |
 | Fim do dia e balanço | Soft | "Bater ponto" nasce no terminal |
 
-**Bidirecionalidade:** quando o Expediente, o Estoque, a Arena, o Índice/RH, os Inimigos e a Narrativa tiverem GDD, cada um deve listar o terminal como dependência ou dependente conforme as tabelas acima. Hoje nenhum deles tem GDD (tier minimal).
+**Bidirecionalidade:** `arena.md`, `inimigos.md`, `criatura.md`, `estacoes.md`, `armamento.md`, `alquimia.md` e `forja.md` já citam o terminal. Quando o Expediente, o Estoque, o Índice/RH e a Narrativa tiverem GDD, cada um deve listá-lo conforme as tabelas acima (tier minimal: hoje não têm).
 
 ## Visual/Audio Requirements
 
 > `art-director` não consultado: modo solo. Revisar manualmente antes da produção. **NOT SOURCEABLE: não há art bible ainda**; revisar depois de `/art-bible`.
 
 - **Olhar:** o desktop é a "tela de cristal rúnico" do terminal (LOR-09), em pixel art no mesmo 640×360 e na mesma grade do pátio. Fundo escuro de ferro com brilho ciano, tipografia monoespaçada, a marca da Empresa (diamante sem letras) como papel de parede.
-- **Ícones:** Shopping (caixote carimbado), Relatório (prancheta), E-mails (envelope com o selo da Empresa). Cada um com silhueta própria. Marcador de novidade: ponto vermelho pulsante no ícone de E-mails.
+- **Ícones:** Shopping (caixote carimbado), Relatório (prancheta), E-mails (envelope com o selo da Empresa), Manutenção de Bancadas (engrenagem com chave inglesa) e Planta (planta baixa em grade). Cada um com silhueta própria. Marcador de novidade: ponto vermelho pulsante no ícone de E-mails.
 - **Feedback visual:** compra aceita: o item pisca e entra no estoque; compra recusada: o botão treme e o motivo aparece em texto; a luz de verba inconclusiva pulsa no painel; botão desabilitado fica apagado com o motivo escrito.
 - **Áudio:** sem som no protótipo. Intenção para o MVP: clique de teclado, aviso de e-mail novo e tom grave na recusa; sem arquivos definidos.
 
@@ -156,6 +158,7 @@ Não é o único canal. A **HUD** continua sendo o ponto de exibição de verba,
 2. **GIVEN** o desktop aberto, **WHEN** o jogador aperta Esc, **THEN** o terminal fecha e o goblin fica onde estava.
 3. **GIVEN** o desktop aberto, **WHEN** o jogador clica no ícone Relatório, **THEN** só o Relatório aparece, em tela cheia; **WHEN** clica em Voltar, **THEN** volta ao desktop.
 4. **GIVEN** o desktop aberto, **WHEN** o jogador clica numa estação do pátio, **THEN** nada acontece.
+4a. **GIVEN** uma luta em andamento ou uma tela de estação aberta, **WHEN** o jogador clica no Terminal ou aperta E perto dele, **THEN** o desktop não abre.
 
 **Shopping e depósito**
 5. **GIVEN** verba 100, **WHEN** compra o Corpo Reforçado (40) no Shopping, **THEN** a verba é 60 e o estoque mostra 1 Corpo Reforçado.

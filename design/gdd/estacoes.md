@@ -24,11 +24,11 @@ O pátio do goblin deixa de ter uma bancada única e passa a ter **estações**,
 ### Core Rules
 
 1. **Estação** é um ponto do pátio com uma tarefa. Tem estado (bloqueada ou liberada), nível (0 a 3) e posição. O jogador clica nela, o goblin anda até lá e ela abre, como hoje. As estações processam **na hora**; o custo é andar até elas.
-2. **Linha de produção:** Junção → Ressurreição → Arena.
+2. **Linha de produção:** Junção → Ressurreição → Armamento (a partir do Dia 2; opcional) → Arena.
    - **Junção** (base): o jogador escolhe as partes (torso obrigatório; membros superiores, inferiores, cabeça e sobressalente opcionais) e produz um **corpo montado**, inanimado, com Vida, Força e Resistência somados e as passivas. As peças são consumidas.
    - **Ressurreição** (base): o jogador escolhe uma **runa** do estoque e ela reanima o corpo montado. A runa define o tipo, a habilidade com gatilho e o multiplicador de retorno (regras da Criatura). A runa é consumida e o resultado é a **criatura**, pronta para a arena.
    - Sem runa, o corpo não vai à arena. Há **um corpo ou criatura em espera por vez**.
-3. **Equipamento** só existe depois da estação **Armamento** (liberada no Dia 2). Antes disso a Junção não tem o encaixe e o Shopping não vende Lâmina nem Placa.
+3. **Equipamento** só existe depois da estação **Armamento** (liberada no Dia 2) e é equipado **só nela**, em criatura já reanimada; a Junção e a Ressurreição nunca têm encaixe de equipamento. Antes do Dia 2 o Shopping não vende Lâmina nem Placa.
 4. **Liberação por dia**, numa tabela de dados: Dia 1 Junção e Ressurreição; Dia 2 Armamento; Dia 3 Alquimia; Dia 4 Forja. A Empresa avisa por e-mail na abertura do dia e uma caixa nova aparece no pátio, no ponto livre mais próximo do padrão. Dia 5 em diante não libera nada no MVP *(outras estações: Open Questions)*.
 5. **Estações de desbloqueio (regras e ganchos), todas instantâneas e sem minigame:**
 
@@ -38,7 +38,7 @@ O pátio do goblin deixa de ter uma bancada única e passa a ter **estações**,
 | Alquimia | 3 | Criar poções com ingredientes | Poções lançadas pelo jogador **durante a luta** (curam ou dão efeitos); detalhes em `alquimia.md` |
 | Forja | 4 | Criar equipamentos com matéria-prima e blueprints | Matéria-prima vem de **drops dos Inimigos** e do Shopping; os blueprints caem na vitória da 5ª rodada; detalhes em `forja.md` |
 
-6. **Pontos de melhoria:** +1 por **vitória** numa rodada (derrota não dá). Acumulam entre os dias. Cada estação tem 3 níveis; custo 1, 2 e 3 pontos *(provisório: 6 por estação, então 5 estações custam 30, e o máximo ganhável é 25: não dá para maximizar tudo)*. Melhorar só pelo app **Manutenção de Bancadas**, fora de luta, sem reembolso.
+6. **Pontos de melhoria:** +1 por **vitória** numa rodada (derrota não dá). Acumulam entre os dias. Cada estação tem 3 níveis; custo 1, 2 e 3 pontos *(provisório: 6 por estação, então 5 estações custam 30, e o máximo ganhável é 25: não dá para maximizar tudo)*. Melhorar só pelo app **Manutenção de Bancadas** (o terminal não abre na luta), sem reembolso.
 7. **Melhorias por nível** *(provisório)*:
    - **Junção:** N1 +10% de Vida do corpo; N2 um segundo encaixe de sobressalente; N3 automatiza o minigame (resultado "bom" fixo).
    - **Ressurreição:** N1 a Runa Instável sobe o mínimo de ×0,4 para ×0,6; N2 +0,1 no multiplicador de retorno da runa; N3 automatiza o minigame (resultado "bom" fixo).
@@ -46,8 +46,8 @@ O pátio do goblin deixa de ter uma bancada única e passa a ter **estações**,
      - **Armamento** (`armamento.md`): N1 +20% no efeito do equipamento; N2 segundo encaixe; N3 +1 de Resistência por equipamento (provisório).
      - **Alquimia** (`alquimia.md`): N1 +25% no efeito das poções; N2 2 lançamentos por luta; N3 2 poções por receita.
      - **Forja** (`forja.md`): N1 -1 Aço Bruto por receita; N2 2 itens por receita; N3 +20% no efeito dos itens forjados.
-8. **Minigame, só na Junção e na Ressurreição:** ao usar uma delas, um *time clicker* opcional de até 3 s, em que o marcador percorre uma barra e o jogador clica na zona. **Sem falha:** o resultado é *normal*, *bom* ou *ótimo* e dá um bônus pequeno no efeito principal da estação (+0%, +5% e +10%, provisório). Clicar fora ou **pular** vale *normal*. Chave `minigames` no `config.js` para ligar e desligar os dois; se desligada, tudo vale *normal*. As outras estações não têm minigame.
-9. **Layout do pátio** pelo app **Planta**: o mapa mostra as estações e o jogador arrasta cada uma para outra posição da grade de 24 px. Posição válida = dentro do pátio, sem sobrepor outra estação, o terminal ou a arena, e **sem bloquear o caminho**: todas as estações e o terminal continuam alcançáveis. Reposicionar é grátis e ilimitado, só fora de luta e sem estação aberta. O terminal e a arena são fixos no MVP.
+8. **Minigame, só na Junção e na Ressurreição:** ao usar uma delas, um *time clicker* opcional de até 3 s, em que o marcador percorre uma barra e o jogador clica na zona. **Sem falha:** o resultado é *normal*, *bom* ou *ótimo* e dá um bônus pequeno no efeito principal da estação (+0%, +5% e +10%, provisório). **Efeito principal:** na **Junção**, a Vida e a Força do corpo (`criatura.md`, regra 2, passo 2); na **Ressurreição**, o multiplicador de retorno da runa (`retorno_final = retorno_da_runa × (1 + bônus)`, mais o +0,1 do N2 somado antes). Clicar fora ou **pular** vale *normal*. Chave `minigames` no `config.js` para ligar e desligar os dois; se desligada, tudo vale *normal*. As outras estações não têm minigame.
+9. **Layout do pátio** pelo app **Planta**: o mapa mostra as estações e o jogador arrasta cada uma para outra posição da grade de 24 px. Posição válida = dentro do pátio, sem sobrepor outra estação, o terminal ou a arena, e **sem bloquear o caminho**: todas as estações e o terminal continuam alcançáveis. Reposicionar é grátis e ilimitado. O terminal só abre fora da luta e sem estação aberta (`terminal.md` regra 1), então a Planta e a Manutenção de Bancadas nunca ficam em estado bloqueado. O terminal e a arena são fixos no MVP.
 10. **Decoração** *(pós-MVP, ganchos)*: miscelâneas coletáveis, colocáveis pela Planta; só decorativas, **nunca** afetam a mecânica.
 11. **O jogador não pode:** usar uma estação não liberada; pular a Ressurreição; melhorar sem pontos; deixar uma estação ou o terminal sem caminho.
 
@@ -87,12 +87,11 @@ O pátio do goblin deixa de ter uma bancada única e passa a ter **estações**,
 - **Se o jogador clicar duas vezes seguidas no minigame:** só o primeiro clique conta.
 - **Se a rodada for derrota:** não dá ponto de melhoria; os pontos acumulados nunca diminuem por derrota.
 - **Se o jogador tentar melhorar sem pontos suficientes:** o botão fica desabilitado com o motivo ("faltam n pontos"); nada muda.
-- **Se o jogador tentar melhorar durante uma luta ou com uma estação aberta:** as melhorias aparecem desabilitadas com o motivo "só fora de luta".
+- **Se o jogador tentar abrir o terminal durante uma luta ou com uma estação aberta:** nada acontece; o terminal não abre (`terminal.md` regra 1), então Manutenção e Planta nunca recebem melhoria ou arrasto nesse estado.
 - **Se uma estação já estiver no nível 3:** não há botão de melhoria; o app mostra "nível máximo".
 - **Se o dia for refeito (demissão recomendada do Dia 6):** níveis, pontos e posições voltam ao início do dia perdido.
 - **Se o jogador soltar uma estação sobre outra, sobre a arena ou o terminal, ou fora do pátio:** a posição é inválida, a estação volta ao ponto anterior e o app avisa.
 - **Se o novo local bloquear o caminho até alguma estação ou até o terminal:** a posição é inválida, mesma resposta.
-- **Se a Planta for aberta com uma estação aberta ou luta em curso:** o mapa abre só para leitura, com a causa escrita.
 - **Se chegar o dia de liberar uma estação e não houver ponto livre no pátio:** a caixa vai para o primeiro ponto livre na ordem da grade; se o pátio estiver cheio, a liberação fica pendente e a Planta pede espaço (não deve ocorrer no MVP, com 5 estações).
 - **Se o jogador clicar numa estação ainda não liberada:** nada acontece.
 - **Se o jogador pagar duas melhorias com dois cliques seguidos:** a primeira é aplicada; a segunda cobra do saldo restante ou é recusada se não houver pontos.
@@ -105,10 +104,13 @@ O pátio do goblin deixa de ter uma bancada única e passa a ter **estações**,
 | Terminal (`terminal.md`) | Esta depende dele e vice-versa | Hard | Apps Manutenção de Bancadas e Planta; o Shopping vende matéria-prima e equipamento por liberação |
 | Expediente *(sem GDD)* | Esta depende dele | Hard | Dia e rodada liberam estações e dão pontos de melhoria; dia refeito restaura o estado |
 | Arena (`arena.md`) | Dependente | Hard | Recebe a criatura; o jogador lança poções na luta (Alquimia) |
+| Armamento (`armamento.md`) | Dependente | Hard | Estação liberada no Dia 2; equipa a criatura reanimada; níveis N1 a N3 |
+| Alquimia (`alquimia.md`) | Dependente | Hard | Estação liberada no Dia 3; níveis N1 a N3 |
+| Forja (`forja.md`) | Dependente | Hard | Estação liberada no Dia 4; níveis N1 a N3 |
 | Inimigos (`inimigos.md`) | Dependente | Soft (Forja) | Drops de matéria-prima para a Forja; sem eles a Forja só usa o Shopping |
 | Estoque / Shopping *(sem GDD)* | Esta depende dele | Hard | Peças, runas e matéria-prima |
 
-**Bidirecionalidade:** `criatura.md`, `terminal.md` e `inimigos.md` listam as Estações. Arena, Expediente e Estoque devem listá-las quando tiverem GDD (tier minimal: hoje nenhum tem).
+**Bidirecionalidade:** `criatura.md`, `terminal.md`, `inimigos.md`, `arena.md`, `armamento.md`, `alquimia.md` e `forja.md` listam as Estações. Expediente e Estoque devem listá-las quando tiverem GDD (tier minimal: hoje não têm).
 
 ## Visual/Audio Requirements
 
@@ -160,14 +162,14 @@ O pátio do goblin deixa de ter uma bancada única e passa a ter **estações**,
 9. **GIVEN** 1 ponto, **WHEN** o jogador melhora a Junção para o nível 1, **THEN** os pontos vão a 0, o nível é 1 e o corpo montado tem +10% de Vida.
 10. **GIVEN** 1 ponto e a Junção no nível 1, **WHEN** o jogador tenta o nível 2 (custo 2), **THEN** o botão está desabilitado com "faltam 1 pontos".
 11. **GIVEN** uma estação no nível 3, **WHEN** o app abre, **THEN** mostra "nível máximo" sem botão de melhoria.
-12. **GIVEN** uma luta em curso ou uma estação aberta, **WHEN** o jogador abre Manutenção de Bancadas, **THEN** as melhorias estão desabilitadas com "só fora de luta".
+12. **GIVEN** uma luta em curso ou uma estação aberta, **WHEN** o jogador tenta abrir o terminal, **THEN** o desktop não abre e nada muda.
 13. **GIVEN** a chave `minigames` ligada e a Junção no nível 0, **WHEN** o jogador usa a Junção, **THEN** aparece o minigame de até 3 s; acertar a zona dá "ótimo" (+10%), clicar fora dá "normal" e pular dá "normal".
 14. **GIVEN** a Junção no nível 3, **WHEN** o jogador a usa, **THEN** o resultado é "bom" (+5%) sem minigame.
 15. **GIVEN** a chave `minigames` desligada, **WHEN** o jogador usa a Junção ou a Ressurreição, **THEN** não aparece minigame e o resultado é "normal".
 16. **GIVEN** o Armamento, a Alquimia ou a Forja, **WHEN** o jogador as usa, **THEN** nenhuma mostra minigame.
 17. **GIVEN** a Planta aberta fora de luta, **WHEN** o jogador arrasta a Junção para uma posição livre e válida, **THEN** a estação muda de lugar e o goblin chega até ela por um caminho existente.
 18. **GIVEN** a Planta, **WHEN** o jogador solta uma estação sobre outra, sobre o terminal ou a arena, ou onde bloqueia o caminho, **THEN** a posição é recusada, a estação volta ao ponto anterior e o app avisa.
-19. **GIVEN** a Planta com luta em curso ou estação aberta, **WHEN** abre, **THEN** o mapa é só leitura com a causa escrita.
+19. **GIVEN** a Ressurreição com a runa de retorno ×1,5 e o minigame em "ótimo" (+10%), **WHEN** o jogador confirma, **THEN** o retorno final da criatura é `1,5 × 1,10 = 1,65`; com o N2 (+0,1 antes do bônus) é `(1,5 + 0,1) × 1,10 = 1,76`.
 20. **GIVEN** o Dia 6 refeito (demissão recomendada), **WHEN** o dia recomeça, **THEN** níveis, pontos e posições são os do início do dia perdido.
 21. **GIVEN** o fechamento do dia com um corpo ou criatura em espera, **WHEN** o dia fecha, **THEN** a Empresa recolhe o corpo ou criatura, sem retorno.
 22. **GIVEN** uma estação não liberada, **WHEN** o jogador clica no lugar dela, **THEN** nada acontece.
@@ -186,3 +188,4 @@ O pátio do goblin deixa de ter uma bancada única e passa a ter **estações**,
 | 7 | O terminal e a arena podem ser reposicionados no futuro? | Diretor do jogo | Pós-MVP |
 | 8 | Coleção de miscelâneas decorativas: de onde vêm e quantas | Diretor do jogo + narrativa | Pós-MVP |
 | 9 | O minigame deve evoluir (outros tipos além do time clicker) ou ficar neste padrão no MVP? | Diretor do jogo | Depois do playtest |
+| 10 | O N3 da Junção e da Ressurreição fixa o resultado em "bom" (+5%), que é pior que acertar "ótimo" (+10%). Fixar em "ótimo" ou aceitar como conveniência? (`up_auto_q`) | Diretor do jogo | Depois do playtest |

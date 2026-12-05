@@ -20,14 +20,14 @@ O Armamento é a estação, liberada pela Empresa no Dia 2, onde o jogador equip
 
 ### Core Rules
 
-1. **Liberação:** o Armamento chega no Dia 2 (`unlock_arm`). Antes disso não existe encaixe de equipamento, e o Shopping não vende Lâmina nem Placa.
+1. **Liberação:** o Armamento chega no Dia 2 (`unlock_arm`). Antes disso não existe encaixe de equipamento, e o Shopping não vende Lâmina nem Placa. O equipamento só é equipado aqui, nunca na Junção nem na Ressurreição. Linha de produção: Junção → Ressurreição → **Armamento** → Arena.
 2. **Uso:** só com uma criatura reanimada (vinda da Ressurreição) e ainda não enviada à Arena. A estação mostra a criatura, os encaixes e os equipamentos em estoque. Há **uma criatura em espera por vez**, como nas outras estações.
 3. **Encaixes:** 1 encaixe de equipamento; **2 a partir do N2** da estação. Itens iguais ou diferentes podem ocupar os dois.
 4. **Equipar:** o jogador escolhe um equipamento do estoque (A/D ou W/S; Enter ou clique). Ele ocupa o primeiro encaixe livre e **sai do estoque**. É **definitivo**: não há como desequipar nem trocar; o item some com a criatura depois da luta, vença ou perca.
 5. **Catálogo do MVP:** só os dois itens atuais **no Shopping**. A Forja (`forja.md`) acrescenta 4 equipamentos próprios (Lâmina Afiada, Placa Reforçada, Escudo de Ferro e Amuleto Elemental), que chegam ao estoque e são equipados aqui como os demais.
    - **Lâmina Enferrujada:** +3 de Força, custo 20.
    - **Placa de Ferro:** +30 de Vida, custo 20.
-6. **Soma de status:** o equipamento soma à criatura (Criatura, regra 2): `Vida += round(vida do item × m)` e `Força += round(força do item × m)`, com `m = 1 + 0,2` a partir do N1. Os bônus de equipamento entram antes dos multiplicadores da Junção e do minigame.
+6. **Soma de status:** o equipamento soma ao corpo já montado (fórmula única em `criatura.md`, regra 2, passo 3): para cada item e cada atributo (Vida, Força e Resistência), `valor_item = round(valor_base × m)`, com `m = 1 + up_arm_eff` (0,2 a partir do N1; 1,0 antes). Itens forjados chegam com o efeito do N3 da Forja já gravado (`forja.md`); o `m` do Armamento vem depois dele. O N3 do Armamento soma ainda `up_arm_res` (+1) de Resistência por item equipado (`eqr`). Os multiplicadores da Junção e do minigame valem só para o corpo, nunca para o equipamento. `m`, `eqb` e `eqr` são lidos do nível da estação quando a criatura vai à Arena.
 7. **Melhorias da estação** (pontos em Manutenção de Bancadas, custo 1/2/3, acumulativas):
    - **N1:** +20% no efeito de cada equipamento (`up_arm_eff`).
    - **N2:** segundo encaixe de equipamento.
@@ -64,7 +64,8 @@ O Armamento é a estação, liberada pela Empresa no Dia 2, onde o jogador equip
 - **Se o jogador sobe o Armamento para o N2 com uma criatura já equipada em 1 encaixe:** o segundo encaixe passa a valer na hora. A Manutenção só abre fora da luta, então a criatura ainda não foi à Arena.
 - **Se o jogador melhora o N1 ou o N3 com a criatura já equipada:** os bônus (+20% e +1 de Resistência) são lidos do nível da estação quando a criatura vai à Arena, então valem para o equipamento já equipado. *(O protótipo grava o bônus na hora de equipar: ajustar, ver Open Questions.)*
 - **Se a criatura vai à Arena sem passar pelo Armamento:** vale. O equipamento é opcional.
-- **Se o dia é o Dia 1 (Armamento não liberado):** o pátio não mostra a estação, o Shopping não lista equipamento e a Junção não tem encaixe de equipamento.
+- **Se o dia é o Dia 1 (Armamento não liberado):** o pátio não mostra a estação, o Shopping não lista equipamento e a criatura não tem encaixe de equipamento.
+- **Se o dia termina com equipamento no estoque:** ele permanece no estoque para o dia seguinte (regra do estoque em `criatura.md`, regra 11); só o item já equipado some com a criatura.
 - **Se o jogador equipa uma Lâmina e perde a luta:** o item é perdido junto com a criatura; não há reembolso.
 - **Se dois itens iguais são equipados com o N1 ativo:** cada um recebe os 20% separadamente e é arredondado por item (Lâmina: 3 → 4; duas dão +8).
 - **Se o jogador refaz o dia depois do balanço:** estoque e níveis voltam ao instantâneo do início do dia, então os equipamentos comprados no dia refeito somem junto.
@@ -80,7 +81,7 @@ O Armamento é a estação, liberada pela Empresa no Dia 2, onde o jogador equip
 | Arena (`arena.md`) | Dependente | Hard | Recebe a criatura com o equipamento já somado |
 | Forja (`forja.md`) | Dependente | Hard | O equipamento forjado entra no estoque e é equipado aqui |
 
-**Bidirecionalidade:** `criatura.md`, `estacoes.md` e `terminal.md` já citam o Armamento; `arena.md` só indiretamente (via Estações) e deve listá-lo na próxima revisão. A Forja deve listá-lo quando tiver GDD (tier minimal: hoje não tem).
+**Bidirecionalidade:** `criatura.md`, `estacoes.md`, `terminal.md`, `arena.md` e `forja.md` já listam o Armamento.
 
 ## Visual/Audio Requirements
 
@@ -114,7 +115,7 @@ O Armamento é a estação, liberada pela Empresa no Dia 2, onde o jogador equip
 
 > Formulas não foi autoria neste tier (minimal): os valores estão nas Core Rules e os critérios os cobrem daí.
 
-1. **GIVEN** o Dia 1, **WHEN** o pátio abre, **THEN** o Armamento não aparece, o Shopping não lista equipamento e a Junção não tem encaixe de equipamento.
+1. **GIVEN** o Dia 1, **WHEN** o pátio abre, **THEN** o Armamento não aparece, o Shopping não lista equipamento e nenhuma tela oferece encaixe de equipamento.
 2. **GIVEN** o início do Dia 2, **WHEN** o dia abre, **THEN** o Armamento aparece no pátio e o Shopping lista Lâmina e Placa.
 3. **GIVEN** o Armamento sem criatura, **WHEN** o jogador abre a estação, **THEN** equipar está desabilitado com "falta criatura reanimada".
 4. **GIVEN** criatura reanimada e 1 Lâmina em estoque, **WHEN** o jogador equipa, **THEN** o estoque cai em 1 e a Força da criatura sobe 3.
@@ -124,6 +125,7 @@ O Armamento é a estação, liberada pela Empresa no Dia 2, onde o jogador equip
 8. **GIVEN** o N1 e uma Lâmina equipada, **WHEN** a criatura vai à Arena, **THEN** a Força sobe 4 (`round(3 × 1,2)`).
 9. **GIVEN** o N1 e uma Placa equipada, **WHEN** a criatura vai à Arena, **THEN** a Vida sobe 36 (`round(30 × 1,2)`).
 10. **GIVEN** o N3 e uma Lâmina equipada, **WHEN** a criatura vai à Arena, **THEN** a Resistência sobe 1; com duas equipadas, sobe 2.
+10a. **GIVEN** o N1 do Armamento e um Escudo de Ferro forjado (+4 Resistência, sem N3 da Forja) equipado, **WHEN** a criatura vai à Arena, **THEN** a Resistência sobe `round(4 × 1,2) = 5`.
 11. **GIVEN** um equipamento equipado e a luta resolvida, **WHEN** a próxima rodada começa, **THEN** o item não existe mais (nem no estoque nem na criatura).
 12. **GIVEN** nenhum equipamento equipado, **WHEN** a criatura é enviada à Arena, **THEN** a luta começa normalmente.
 13. **GIVEN** o Armamento aberto, **WHEN** o jogador procura comprar equipamento, **THEN** não há compra na estação (só no Shopping).

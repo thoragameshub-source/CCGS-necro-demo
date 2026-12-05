@@ -26,8 +26,8 @@ A Alquimia é a estação, liberada no Dia 3, onde o jogador transforma ingredie
    - **Tônico de Reparo:** 2 Pó de Osso (10). Cura **40 de Vida** na hora.
    - **Elixir de Ferro:** 1 Pó de Osso + 1 Bile (10). **+3 de Resistência por 6 turnos**.
    - **Frasco de Fúria:** 2 Bile (10). **+50% de Força por 5 turnos**.
-4. **Estoque de poções:** a poção fabricada vai ao estoque e fica lá até ser lançada. **Poção não usada fica no estoque** para as próximas lutas.
-5. **Lançar na Arena:** durante a luta, os botões das poções em estoque aparecem; o jogador clica numa (ou aperta 1, 2 ou 3) e ela entra **no início do próximo turno**, antes de qualquer golpe. **Limite: 1 lançamento por luta** (2 a partir do N2).
+4. **Estoque de poções:** a poção fabricada vai ao estoque e fica lá até ser lançada. **Poção não usada fica no estoque** para as próximas lutas **e para os dias seguintes**; o mesmo vale para ingredientes (regra do estoque em `criatura.md`, regra 11).
+5. **Lançar na Arena:** durante a luta, os botões das poções em estoque aparecem; o jogador clica numa (ou aperta 1, 2 ou 3) e ela entra **no início do próximo turno**, antes de qualquer golpe (passo 0 da ordem do turno em `arena.md`; o lançamento fica registrado com o número do turno). **Limite: 1 lançamento por luta** (2 a partir do N2).
 6. **Efeitos:** a cura é fixa e tampada na Vida máxima. Resistência e Força valem pela duração em turnos. Lançar a mesma poção com o efeito ativo **renova a duração e não acumula**. O efeito termina com a luta.
 7. **Quando não dá para lançar:** com a luta pausada ou resolvida, sem poção em estoque, ou com o limite da luta atingido. "Pular" resolve o resto da luta **sem lançar**, e as poções ficam no estoque.
 8. **Melhorias da estação** (Manutenção de Bancadas, custo 1/2/3, acumulativas):
@@ -56,7 +56,7 @@ A Alquimia é a estação, liberada no Dia 3, onde o jogador transforma ingredie
 | Terminal | O Shopping vende os ingredientes; a Manutenção gasta os pontos | Estoque |
 | Arena | Lançamento do jogador durante a luta | Efeito na Vida, Resistência ou Força da criatura |
 | Criatura | Vida máxima, Resistência e Força | Valores temporários |
-| Forja *(sem GDD)* | Ingredientes novos e receitas futuras | — |
+| Forja (`forja.md`) | — | Sem fluxo direto: as duas estações compartilham o Shopping (abas Ingredientes e Materiais); drops de inimigos só viram matéria-prima da Forja |
 
 ## Edge Cases
 
@@ -83,9 +83,9 @@ A Alquimia é a estação, liberada no Dia 3, onde o jogador transforma ingredie
 | Arena (`arena.md`) | Depende | Hard | O lançamento acontece durante a luta, no início do próximo turno |
 | Criatura (`criatura.md`) | Depende | Hard | Vida máxima, Resistência e Força que as poções alteram |
 | Inimigos (`inimigos.md`) | Depende | Soft | O dano mínimo de 1 limita o efeito da Resistência |
-| Forja *(sem GDD)* | Dependente | Soft | Ingredientes e receitas futuras (gancho) |
+| Forja (`forja.md`) | Relacionada | Soft | Compartilha o Shopping; sem fluxo direto |
 
-**Bidirecionalidade:** `arena.md` já lista a Alquimia (atualizado nesta sessão); `estacoes.md` e `terminal.md` já a citam. A Forja deve listá-la quando tiver GDD (tier minimal: hoje não tem).
+**Bidirecionalidade:** `arena.md`, `estacoes.md`, `terminal.md`, `criatura.md`, `inimigos.md` e `forja.md` já listam a Alquimia.
 
 ## Visual/Audio Requirements
 
@@ -145,7 +145,7 @@ A Alquimia é a estação, liberada no Dia 3, onde o jogador transforma ingredie
 |---|---|---|---|
 | 1 | Os custos das receitas (10 cada) cabem no budget de 100 com 5 rodadas? | Diretor do jogo | Depois de jogar o Dia 3 |
 | 2 | Poções com efeito em inimigos (veneno, lentidão) | Diretor do jogo | Quando a Forja ou novos dias forem projetados |
-| 3 | Ingredientes vindos de drops dos inimigos | Diretor do jogo | Quando a Forja for projetada |
+| 3 | ~~Ingredientes vindos de drops dos inimigos~~ Resolvida: os drops viram só matéria-prima da Forja; os ingredientes continuam só do Shopping | Diretor do jogo | Resolvida |
 | 4 | Receitas que combinam ingredientes e descobrem efeitos | Diretor do jogo | Pós-MVP |
 | 5 | Lançar durante a pausa: hoje é recusado para manter o tempo real | Diretor do jogo | Se o playtest mostrar frustração |
 | 6 | O limite de 1 lançamento por luta (2 no N2) vale a pena em lutas curtas? | Diretor do jogo | Depois de jogar o Dia 3 |

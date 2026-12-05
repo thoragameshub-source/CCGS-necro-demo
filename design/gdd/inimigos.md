@@ -23,24 +23,34 @@ Os inimigos são os adversários que a Empresa solta na arena contra cada criatu
 
 ### Core Rules
 
-1. **Atributos.** Todo inimigo tem Vida, Força (dano por golpe), Resistência (valor fixo que reduz o dano recebido), **tipo de ataque** (Físico, Fogo, Gelo ou Sombra, *provisório*, a mesma lista da Criatura), **vulnerabilidade** por tipo e **valor de abate** (moedas). Tudo vem de uma tabela de dados.
+1. **Atributos.** Todo inimigo tem Vida, Força (dano por golpe), Resistência (valor fixo que reduz o dano recebido), **tipo de ataque** (Físico, Fogo, Gelo ou Sombra, *provisório*, a mesma lista da Criatura), **vulnerabilidade** por tipo e **valor de abate** (moedas) e **drop** (1 matéria-prima por abate, `forja.md`). Tudo vem de uma tabela de dados.
 2. **Vulnerabilidade, três níveis fixos.** Para cada tipo da criatura, o inimigo é **fraco** (dano ×1,5), **normal** (×1,0) ou **resistente** (×0,5). Cada inimigo tem exatamente 1 tipo fraco e 1 resistente (diferentes); os outros são normais. Nunca é fraco ou resistente a todos.
 3. **Dano da criatura ao inimigo** = máx(1, arredondar(Força efetiva × multiplicador de eficácia) − Resistência do inimigo). "Força efetiva" já inclui a variação da runa (Criatura, regra 8).
 4. **Dano do inimigo à criatura** = Força do inimigo, no tipo do ataque; a criatura aplica a regra 6 do seu GDD (máx(1, dano − Resistência), mais passivas por tipo).
 5. **Ordem do turno** (0,6 s, como no protótipo): a criatura golpeia o primeiro inimigo vivo da onda; se ele sobreviver, só ele contra-ataca. Os inimigos caem em sequência.
 6. **Catálogo do MVP** *(provisório: valores partem do protótipo e vão para `config.js`)*:
 
-| Inimigo | Vida | Força | Resist. | Ataque | Fraco a | Resiste a | Drop (1 por abate) |
-|---|---|---|---|---|---|---|---|
-| Caçador | 30 | 13 | 0 | Físico | Fogo | Gelo | Couro Rachado |
-| Arqueiro | 20 | 18 | 0 | Físico | Gelo | Sombra | Couro Rachado |
-| Brutamontes | 50 | 9 | 2 | Físico | Sombra | Físico | Ferro Bruto |
-| Piromante | 24 | 12 | 0 | Fogo | Gelo | Fogo | Brasa |
-| Criomante | 26 | 11 | 1 | Gelo | Fogo | Gelo | Geada |
-| Exorcista | 28 | 14 | 1 | Sombra | Físico | Sombra | Pó Sagrado |
+| Inimigo | Vida | Força | Resist. | Ataque | Fraco a | Resiste a | Abate | Drop (1 por abate) |
+|---|---|---|---|---|---|---|---|---|
+| Caçador | 30 | 13 | 0 | Físico | Fogo | Gelo | 15 | Couro Rachado |
+| Arqueiro | 20 | 18 | 0 | Físico | Gelo | Sombra | 15 | Couro Rachado |
+| Brutamontes | 50 | 9 | 2 | Físico | Sombra | Físico | 15 | Ferro Bruto |
+| Piromante | 24 | 12 | 0 | Fogo | Gelo | Fogo | 15 | Brasa |
+| Criomante | 26 | 11 | 1 | Gelo | Fogo | Gelo | 15 | Geada |
+| Exorcista | 28 | 14 | 1 | Sombra | Físico | Sombra | 15 | Pó Sagrado |
 
 7. **Valor de abate** de cada inimigo parte de 15 moedas (o `killReward` do protótipo); a fórmula do retorno continua da Criatura e da Arena.
-8. **Ondas por tabela de dados:** a tabela diz, por dia e rodada, quais 3 inimigos entram (ordem fixa). O Dia 1 usa só os três Físicos (ensina o básico); inimigos elementais entram a partir do Dia 2; todo dia tem pelo menos uma onda em que um tipo não Físico seja eficaz (×1,5) contra pelo menos 2 dos 3 inimigos, para a runa Básica não ser sempre a melhor. O conteúdo da tabela vai para dados, não para este GDD.
+8. **Ondas por tabela de dados** (`WAVES` em `config.js`, provisório): a tabela diz, por dia e rodada, quais 3 inimigos entram (ordem fixa). O Dia 1 usa só os três Físicos (ensina o básico); inimigos elementais entram a partir do Dia 2; todo dia tem pelo menos uma onda em que um tipo não Físico seja eficaz (×1,5) contra pelo menos 2 dos 3 inimigos, para a runa Básica não ser sempre a melhor. Do Dia 5 em diante vale a última linha.
+
+   | Dia | Rodada 1 | Rodada 2 | Rodada 3 | Rodada 4 | Rodada 5 |
+   |---|---|---|---|---|---|
+   | 1 | Caçador ×3 | Caçador, Arqueiro, Caçador | Arqueiro, Caçador, Arqueiro | Caçador, Brutamontes, Caçador | Arqueiro, Brutamontes, Caçador |
+   | 2 | Caçador, Piromante, Caçador | Criomante, Caçador, Arqueiro | Brutamontes, Piromante, Criomante | Exorcista, Arqueiro, Caçador | Piromante, Criomante, Exorcista |
+   | 3 | Arqueiro, Exorcista, Brutamontes | Piromante ×2, Criomante | Brutamontes, Exorcista, Piromante | Criomante ×2, Exorcista | Exorcista ×2, Brutamontes |
+   | 4 | Piromante, Criomante, Exorcista | Exorcista, Brutamontes, Arqueiro | Piromante ×2, Brutamontes | Criomante, Exorcista ×2 | Brutamontes, Piromante, Criomante |
+   | 5+ | Exorcista, Piromante, Brutamontes | Criomante ×2, Brutamontes | Piromante, Exorcista, Brutamontes | Brutamontes ×2, Exorcista | Exorcista, Criomante, Piromante |
+
+   Verificação da regra de eficácia (um tipo não Físico eficaz contra pelo menos 2 dos 3 inimigos): Dia 1 R1, Fogo contra Caçador ×3; Dia 2 R1, Fogo contra Caçador ×2; Dia 3 R2, Gelo contra Piromante ×2; Dia 4 R3, Gelo contra Piromante ×2; Dia 5 R2, Fogo contra Criomante ×2. Disponibilidade dos drops da Forja: Brasa, Geada e Pó Sagrado aparecem juntos na onda do Dia 4 R1 e nas ondas do Dia 2 R5 e Dia 5 R5.
 9. **Dossiê sempre visível:** a onda da rodada mostra, por inimigo, nome, Vida, Força, Resistência, tipo de ataque, fraqueza e resistência. Não há informação oculta de inimigos (o índice de eficiência continua oculto, é outro sistema).
 10. **Sem inimigo dominante:** nenhuma onda pode ser vencida por uma só build em todos os dias; se a receita segura (Físico) vencer tudo, é defeito de design (kill condition do brief).
 
@@ -61,7 +71,8 @@ Os inimigos são os adversários que a Empresa solta na arena contra cada criatu
 | Arena | Recebe a onda (3 inimigos) e resolve os turnos | Arena |
 | Expediente | Informa dia e rodada para escolher a onda na tabela | Expediente |
 | Terminal (Relatório) | Lê o dossiê da onda atual | Terminal |
-| Estações (`estacoes.md`) | A Ressurreição mostra a eficácia do tipo da runa contra a onda; a Forja usa os drops de matéria-prima dos inimigos (*provisório, a tabela de drops está nas Open Questions*) | Estações |
+| Estações (`estacoes.md`) | A Ressurreição mostra a eficácia do tipo da runa contra a onda | Estações |
+| Forja (`forja.md`) | — | Drop de matéria-prima por tipo de inimigo (coluna Drop da regra 6) |
 
 ## Edge Cases
 
@@ -88,11 +99,13 @@ Os inimigos são os adversários que a Empresa solta na arena contra cada criatu
 |---|---|---|---|
 | Criatura (`criatura.md`) | Esta depende dela | Hard | Lista de tipos e Força efetiva; o dano recebido pela criatura segue a regra 6 do GDD dela |
 | Expediente *(sem GDD)* | Esta depende dele | Hard | Dia e rodada escolhem a linha da tabela de ondas |
-| Arena e rodadas *(sem GDD)* | Dependente | Hard | Recebe a onda e resolve os turnos |
+| Arena (`arena.md`) | Dependente | Hard | Recebe a onda e resolve os turnos |
 | Terminal (`terminal.md`) | Dependente | Soft | O Relatório mostra o dossiê; sem ele mostra só o nome da onda |
-| Estações (`estacoes.md`) | Dependente | Soft | A Ressurreição mostra a eficácia da runa contra a onda; a Forja recebe drops de matéria-prima |
+| Estações (`estacoes.md`) | Dependente | Soft | A Ressurreição mostra a eficácia da runa contra a onda |
+| Forja (`forja.md`) | Dependente | Hard | Recebe os drops de matéria-prima por tipo de inimigo |
+| Alquimia (`alquimia.md`) | Dependente | Soft | O dano mínimo de 1 limita o efeito da Resistência das poções |
 
-**Bidirecionalidade:** `criatura.md` e `terminal.md` já listam os Inimigos nas suas tabelas. Arena e Expediente devem listá-los quando tiverem GDD (tier minimal: hoje nenhum tem). A lista de tipos é definida na Criatura e a tabela de eficácia aqui: se os tipos mudarem, os dois GDDs mudam juntos.
+**Bidirecionalidade:** `criatura.md`, `terminal.md`, `arena.md`, `estacoes.md`, `forja.md` e `alquimia.md` já listam os Inimigos. O Expediente deve listá-los quando tiver GDD (tier minimal: hoje não tem). A lista de tipos é definida na Criatura e a tabela de eficácia aqui: se os tipos mudarem, os dois GDDs mudam juntos.
 
 ## Visual/Audio Requirements
 
@@ -131,7 +144,8 @@ Os inimigos são os adversários que a Empresa solta na arena contra cada criatu
 
 > `qa-lead` não consultado: modo solo. Revisar manualmente antes da produção. Sem secção Formulas (tier minimal): os valores estão nas Core Rules.
 
-1. **GIVEN** o catálogo carregado, **WHEN** se lê cada inimigo, **THEN** todos têm Vida, Força, Resistência, tipo de ataque, valor de abate e exatamente 1 tipo fraco e 1 resistente, diferentes entre si.
+1. **GIVEN** o catálogo carregado, **WHEN** se lê cada inimigo, **THEN** todos têm Vida, Força, Resistência, tipo de ataque, valor de abate, um drop e exatamente 1 tipo fraco e 1 resistente, diferentes entre si.
+1a. **GIVEN** um Brutamontes abatido, **WHEN** a luta termina, **THEN** o estoque ganha 1 Ferro Bruto e o retorno inclui 15 moedas de abate (o drop de cada tipo segue a coluna Drop).
 2. **GIVEN** uma criatura de Força efetiva 20 e runa de Fogo contra um Caçador (Vida 30, Resistência 0, fraco a Fogo), **WHEN** ela golpeia, **THEN** o dano é 30 (20 × 1,5 − 0) e o Caçador cai em 1 golpe.
 3. **GIVEN** uma criatura de Força 20 e runa Física contra um Brutamontes (Resistência 2, resiste a Físico), **WHEN** ela golpeia, **THEN** o dano é 8 (20 × 0,5 − 2).
 4. **GIVEN** um inimigo normal ao tipo da criatura, **WHEN** ela golpeia, **THEN** o multiplicador é ×1,0 e o dano é Força − Resistência.
@@ -147,7 +161,7 @@ Os inimigos são os adversários que a Empresa solta na arena contra cada criatu
 14. **GIVEN** uma tabela de ondas sem linha para o dia atual, **WHEN** a rodada começa, **THEN** vale a última linha do dia anterior e o jogo não trava.
 15. **GIVEN** um inimigo da tabela que não existe no catálogo, **WHEN** a onda é montada, **THEN** entra um Caçador no lugar e o erro aparece na consola.
 16. **GIVEN** a mesma semente e as mesmas escolhas, **WHEN** a luta se repete, **THEN** o resultado é idêntico (inclui a runa Instável).
-17. **GIVEN** a receita segura (Corpo Reforçado + Runa Instável + Lâmina, todos Físicos), **WHEN** se simulam os 5 dias, **THEN** a receita não vence todas as rodadas *(teste de balanço, kill condition do brief)*.
+17. **GIVEN** a receita segura (Corpo Reforçado + Runa Instável + Lâmina Enferrujada, todos Físicos) e a tabela de ondas da regra 8, **WHEN** se simulam os 5 dias com 100 sementes, **THEN** em pelo menos 80 das 100 sementes a receita perde ao menos uma das 25 rodadas *(teste de balanço, kill condition do brief; o limiar de 80 é provisório)*.
 18. **GIVEN** `config.js`, **WHEN** se muda o multiplicador fraco de 1,5 para 2,0, **THEN** o dano da regra 2 muda sem alterar o código.
 
 ## Open Questions
@@ -156,7 +170,7 @@ Os inimigos são os adversários que a Empresa solta na arena contra cada criatu
 |---|---|---|---|
 | 1 | Lista final de tipos (provisórios, partilhada com a Criatura) | Diretor do jogo | Antes de implementar |
 | 2 | Valores finais do catálogo e dos multiplicadores (×1,5 / ×0,5) | Diretor do jogo | Na implementação, com `/balance-check` |
-| 3 | Conteúdo da tabela de ondas por dia e rodada, e o ritmo de entrada dos elementais | Diretor do jogo | Antes de balancear |
+| 3 | ~~Conteúdo da tabela de ondas~~ Resolvida (provisória): tabela da regra 8, do `config.js`. Falta validar o ritmo dos elementais com `/balance-check` | Diretor do jogo | Antes de balancear |
 | 4 | Chefes ou inimigos especiais por dia | Diretor do jogo | Quando os Dias 6+ forem projetados |
 | 5 | Valor de abate diferente por inimigo | Diretor do jogo | Na implementação |
 | 6 | O dossiê aparece também no Shopping? (herdada do terminal) | Diretor do jogo | No ux-design |

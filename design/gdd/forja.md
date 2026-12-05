@@ -39,7 +39,7 @@ A Forja é a estação, liberada no Dia 4, onde o jogador cria **equipamentos qu
 7. **Melhorias da estação** (Manutenção de Bancadas, custo 1/2/3, acumulativas):
    - **N1:** cada receita gasta **1 Aço Bruto a menos** (mínimo 0).
    - **N2:** cada receita rende **2 itens** pelo custo de uma.
-   - **N3:** **+20%** no efeito dos itens forjados (arredondado por item).
+   - **N3:** **+20%** no efeito dos itens forjados (arredondado por item). O bônus é **gravado no item na hora de forjar**: um item forjado antes do N3 continua com o valor antigo.
 8. **O jogador não pode:** forjar sem blueprint ou sem matéria-prima, comprar os drops no Shopping, nem vender ou descartar itens.
 
 **Mudanças em outros GDDs** (já aplicadas): `inimigos.md` ganha a coluna de drop e a Open Question 9 resolvida; `arena.md` registra o drop por abate e o blueprint na vitória da 5ª rodada.
@@ -77,7 +77,8 @@ A Forja é a estação, liberada no Dia 4, onde o jogador cria **equipamentos qu
 - **Se um item forjado é equipado com o N1 do Armamento:** os bônus se aplicam em sequência: primeiro o N3 da Forja no item, depois o +20% do Armamento (Lâmina +8 → `round(8 × 1,2) = 10`).
 - **Se o jogador abre a Forja antes do Dia 4:** a estação não existe; os blueprints já obtidos ficam guardados.
 - **Se o jogador refaz o dia depois do balanço:** blueprints, matéria-prima, estoque e o nível da Forja voltam ao instantâneo do início do dia, e o blueprint do dia refeito não é mantido.
-- **Se o dia termina com matéria-prima sobrando:** ela fica no estoque para o dia seguinte (não estraga).
+- **Se o dia termina com matéria-prima ou equipamento forjado sobrando:** ficam no estoque para o dia seguinte (regra do estoque em `criatura.md`, regra 11).
+- **Se o equipamento forjado traz Resistência (Escudo de Ferro, Amuleto Elemental):** soma ao status pela fórmula única da Criatura; o N1 do Armamento também a multiplica (ex.: Escudo +4 vira +5; Amuleto +2 continua +2).
 
 ## Dependencies
 
@@ -91,7 +92,7 @@ A Forja é a estação, liberada no Dia 4, onde o jogador cria **equipamentos qu
 | Criatura (`criatura.md`) | Dependente | Soft | O encaixe de equipamento recebe os itens forjados |
 | Alquimia (`alquimia.md`) | Relacionada | Soft | Compartilha o Shopping (abas de ingredientes e materiais); sem fluxo direto |
 
-**Bidirecionalidade:** `arena.md` e `inimigos.md` já listam a Forja (atualizados nesta sessão); `estacoes.md` e `terminal.md` já a citam. `armamento.md` deve passar a listá-la na próxima revisão (tier minimal: sem GDD para o Expediente).
+**Bidirecionalidade:** `arena.md`, `inimigos.md`, `armamento.md`, `estacoes.md`, `terminal.md`, `criatura.md` e `alquimia.md` já listam a Forja (tier minimal: sem GDD para o Expediente).
 
 ## Visual/Audio Requirements
 
@@ -150,7 +151,7 @@ A Forja é a estação, liberada no Dia 4, onde o jogador cria **equipamentos qu
 
 | # | Pergunta | Dono | Quando |
 |---|---|---|---|
-| 1 | O Aço Bruto a 15 mantém a Forja viável com o budget de 100? | Diretor do jogo | Depois de jogar o Dia 4 |
+| 1 | O Aço Bruto a 15 mantém a Forja viável com o budget de 100? Atenção: os itens forjados são mais fortes que os do Shopping (Lâmina Afiada +7 contra Lâmina Enferrujada +3 por 20), então o custo real é o Aço (15) mais o blueprint e os drops; o equipamento do Shopping fica como opção dos Dias 2 e 3. Confirmar no playtest que isso não torna o Shopping inútil | Diretor do jogo | Depois de jogar o Dia 4 |
 | 2 | O ritmo de 1 blueprint por dia segura o jogador no catálogo de 4 itens? | Diretor do jogo | Depois de jogar os Dias 4 e 5 |
 | 3 | Partes do corpo forjáveis (membros, cabeça, sobressalentes raros) | Diretor do jogo | Pós-MVP |
 | 4 | Equipamentos com habilidades próprias (gatilhos) | Diretor do jogo | Quando as interações na arena crescerem |

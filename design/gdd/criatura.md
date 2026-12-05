@@ -27,17 +27,47 @@ A criatura é o produto reanimado que o jogador monta na Junção com partes de 
 
 ### Core Rules
 
-1. **Encaixes.** Torso (obrigatório), membros superiores, membros inferiores, cabeça e sobressalente (partes de criaturas místicas), todos opcionais, 1 peça cada. Mais **runa** (obrigatória para reanimar, 1, aplicada na Ressurreição) e **equipamento** (opcional, 1, separado das partes, só depois da estação Armamento). A **Junção exige só o torso** e produz o corpo montado; a **Ressurreição exige corpo e runa**; o resto entra se houver estoque. *(fluxo atualizado por `estacoes.md`: a Junção monta o corpo e a Ressurreição o reanima com a runa)*
-2. **Status base.** Vida, Força e Resistência. Torso e membros definem a base; cabeça e sobressalente modificam. Total = soma das partes + equipamento.
+1. **Encaixes.** Torso (obrigatório), membros superiores, membros inferiores, cabeça e sobressalente (partes de criaturas místicas), todos opcionais, 1 peça cada. Mais **runa** (obrigatória para reanimar, 1, aplicada na Ressurreição) e **equipamento** (opcional, 1 encaixe, 2 a partir do N2 do Armamento; separado das partes; equipado só na estação Armamento, em criatura já reanimada, e só depois que ela é liberada no Dia 2). A **Junção exige só o torso** e produz o corpo montado; a **Ressurreição exige corpo e runa**; o **Armamento** equipa a criatura reanimada; o resto entra se houver estoque. Linha de produção: **Junção → Ressurreição → Armamento → Arena**. A Junção e a Ressurreição nunca têm encaixe de equipamento. *(fluxo definido por `estacoes.md`)*
+2. **Status base.** Vida, Força e Resistência. Torso e membros definem a base; cabeça e sobressalente modificam. **Fórmula única do status final**, na ordem em que o jogo a calcula:
+   1. `base = soma das partes` (Vida, Força, Resistência).
+   2. **Junção** (corpo): `Vida_corpo = round(Vida_base × (1 + up_junc_hp) × (1 + bônus_minigame))` e `Força_corpo = round(Força_base × (1 + bônus_minigame))`. `up_junc_hp` = 0,10 só a partir do N1 da Junção; `bônus_minigame` = 0, 0,05 ou 0,10 (normal, bom, ótimo). A Resistência não é multiplicada. Mínimo 1 em Vida e Força.
+   3. **Equipamento** (Armamento): para cada item e cada atributo, `valor_item = round(round(valor_base × (1 + efeito_forja_N3)) × (1 + up_arm_eff))`; o efeito de Forja N3 já vem gravado no item forjado (`forja.md`) e `up_arm_eff` = 0,20 a partir do N1 do Armamento, lido quando a criatura vai à Arena. A Resistência dos itens também recebe o `up_arm_eff`. A cada item equipado soma-se `up_arm_res` (+1) a partir do N3 do Armamento (`eqr`).
+   4. `Status_final = status_corpo + soma de valor_item (+ eqr)`.
+   5. **Poções** (Alquimia) alteram o resultado só durante a luta, de forma temporária, e não entram aqui.
+
+   Exemplo (N0, minigame normal): Corpo Reforçado (100/10/1) + Garras de Harpia + Elmo de Osso + Lâmina Enferrujada = Vida 110, Força 16, Resistência 2.
 3. **Passiva de parte.** Algumas partes têm um modificador fixo sempre ligado, sem gatilho (por exemplo, +1 de resistência contra Fogo). Parte sem passiva só dá status.
 4. **Runa.** Ativa a criatura (sem runa, não há criatura). Define o **tipo** (Físico, Fogo, Gelo ou Sombra, *provisório*), uma **habilidade com gatilho automático** e o multiplicador de retorno.
 5. **Tipo e eficácia.** O dano da criatura é do tipo da runa. Cada inimigo é eficaz, normal ou fraco contra cada tipo (os multiplicadores moram no GDD de Inimigos). Esta seção só diz que o tipo existe e vem da runa.
 6. **Dano recebido** = máx(1, dano do inimigo − Resistência da criatura). O ataque base da criatura usa a Força.
-7. **Gatilhos da runa.** No início da luta, a cada N turnos ou ao cair abaixo de uma vida. Todos automáticos, resolvidos no turno de 0,6 s. O jogador não age durante a luta.
-8. **Runas do protótipo mantidas.** Básica (Físico, dano ×1,0, retorno ×1,0) e Instável (Físico, dano ×0,4 a ×1,8 por golpe, retorno ×1,5).
-9. **Catálogo.** Corpo Remendado e Reforçado viram torsos; Lâmina e Placa seguem como equipamento. Partes de membros, cabeça e sobressalente e runas elementais entram no Shopping com custo na faixa 10 a 40 *(provisório: mantém 5 rodadas por dia viáveis com o budget de 100)*.
+7. **Gatilhos da runa.** No início da luta (turno 1, antes do golpe normal), a cada N turnos ou ao cair abaixo de uma vida. Todos automáticos, resolvidos no turno de 0,6 s. O jogador não age sobre a criatura durante a luta (a única ação do jogador é lançar poções, `alquimia.md`). **Esta tabela é a dona dos valores dos gatilhos**; `arena.md` apenas os executa.
+8. **Runas** *(valores provisórios, fonte única `config.js`)*:
+
+   | Runa | Tipo | Custo | Retorno | Gatilho |
+   |---|---|---|---|---|
+   | Básica | Físico | 10 | ×1,0 | nenhum; dano ×1,0 |
+   | Instável | Físico | 20 | ×1,5 | nenhum; dano do golpe ×0,4 a ×1,8 (sorteio com semente) |
+   | Fogo | Fogo | 20 | ×1,0 | turno 1: golpe do Fogo no 1º inimigo vivo, base 8, calculado como `max(1, round(8 × eficácia) − Resistência do inimigo)` |
+   | Gelo | Gelo | 20 | ×1,0 | a cada 3 turnos (`r4_every`) o inimigo vivo não revida |
+   | Sombra | Sombra | 20 | ×1,0 | uma vez por luta, com Vida em 30% ou menos (`r5_low`), cura 25 (`r5_heal`), tampado na Vida máxima |
+9. **Catálogo** *(provisório, fonte única `config.js`; cabe em 5 rodadas por dia com o budget de 100)*:
+
+   | Encaixe | Peça | Custo | Vida | Força | Resist. | Passiva |
+   |---|---|---|---|---|---|---|
+   | Torso | Corpo Remendado | 15 | 70 | 8 | 0 | — |
+   | Torso | Corpo Reforçado | 40 | 100 | 10 | 1 | — |
+   | Membros sup. | Garras de Harpia | 12 | 0 | 3 | 0 | — |
+   | Membros sup. | Braços de Golem | 18 | 10 | 1 | 1 | — |
+   | Membros inf. | Patas de Lobo | 10 | 5 | 2 | 0 | — |
+   | Membros inf. | Pernas de Golem | 15 | 20 | 0 | 1 | — |
+   | Cabeça | Crânio de Cérbero | 12 | 0 | 3 | 0 | — |
+   | Cabeça | Elmo de Osso | 12 | 10 | 0 | 1 | — |
+   | Sobressalente | Asas de Morcego | 15 | 0 | 2 | 0 | +2 Resistência contra Fogo |
+   | Sobressalente | Escamas de Basilisco | 15 | 10 | 0 | 0 | +2 Resistência contra Gelo |
+
+   Equipamento do Shopping: Lâmina Enferrujada (+3 Força, 20) e Placa de Ferro (+30 Vida, 20). Os 4 equipamentos da Forja estão em `forja.md`.
 10. **Sem receita dominante.** Nenhuma parte é estritamente melhor que outra do mesmo encaixe: cada uma troca status, custo ou passiva. Se uma build segura vencer todas as ondas, é defeito de design.
-11. **Um corpo ou criatura por vez** em espera (Junção e Ressurreição); ela se perde depois de cada luta, vencendo ou não.
+11. **Um corpo ou criatura por vez** em espera (Junção, Ressurreição e Armamento); ela se perde depois de cada luta, vencendo ou não. **Regra do estoque:** o estoque (peças, runas, equipamentos, matéria-prima, ingredientes e poções) **persiste entre rodadas e dias**; no fim do dia só o corpo ou a criatura em espera é recolhido pela Empresa. Refazer o dia restaura o estoque do início do dia (regra do Expediente).
 12. **Visibilidade.** A Junção e a Ressurreição mostram a soma dos status, o tipo da runa e as passivas, e a próxima onda.
 
 ### States and Transitions
@@ -79,7 +109,7 @@ A criatura é o produto reanimado que o jogador monta na Junção com partes de 
 - **Se o limiar de vida baixa for cruzado mais de uma vez:** o gatilho dispara uma vez por luta.
 - **Se a Runa Instável for usada:** a variação de dano usa o gerador aleatório com semente do jogo; a mesma semente e as mesmas escolhas repetem a luta.
 - **Se o jogador sair da bancada sem soltar a criatura:** ela fica montada na bancada (a linha continua ocupada e a verba não é "inconclusiva").
-- **Se o dia fechar com a criatura montada (encerramento incompleto):** a Empresa a recolhe junto com o estoque, sem retorno.
+- **Se o dia fechar com a criatura montada (encerramento incompleto):** a Empresa recolhe só a criatura ou o corpo em espera, sem retorno; o estoque permanece (regra 11).
 - **Se o jogador apertar Esc na bancada durante a montagem:** volta sem consumir nada.
 
 ## Dependencies
@@ -99,9 +129,12 @@ A criatura é o produto reanimado que o jogador monta na Junção com partes de 
 | Inimigos (`inimigos.md`, provisório pendente de review) | Hard | Os tipos (Físico, Fogo, Gelo, Sombra) e os status (Vida, Força, Resistência) para definir eficácia e dano |
 | Arena | Hard | Recebe a criatura montada e resolve a luta |
 | Estações (`estacoes.md`) | Hard | A Junção cria o corpo e a Ressurreição cria a criatura |
+| Armamento (`armamento.md`) | Hard | Equipa a criatura reanimada e devolve `eq`/`eq2`, `eqb` e `eqr` |
+| Alquimia (`alquimia.md`) | Soft | As poções alteram Vida, Resistência e Força da criatura durante a luta |
+| Forja (`forja.md`) | Soft | Os equipamentos forjados ocupam o encaixe de equipamento |
 | Terminal (Relatório e Shopping) | Soft | O Relatório lê status e runa de cada rodada; o Shopping vende as peças |
 
-**Bidirecionalidade:** o GDD do Terminal e o de Inimigos listam a Criatura. Arena, Bancada, Estoque e Expediente devem listá-la quando tiverem GDD. O tipo de dano é definido aqui e a tabela de eficácia fica em Inimigos: se a lista de tipos mudar, os dois GDDs mudam juntos.
+**Bidirecionalidade:** Terminal, Inimigos, Arena, Estações, Armamento e Alquimia já listam a Criatura. Estoque e Expediente devem listá-la quando tiverem GDD. O tipo de dano é definido aqui e a tabela de eficácia fica em Inimigos: se a lista de tipos mudar, os dois GDDs mudam juntos.
 
 ## Visual/Audio Requirements
 
@@ -122,7 +155,7 @@ A criatura é o produto reanimado que o jogador monta na Junção com partes de 
 
 ## UI Requirements
 
-- **Telas de montagem (Junção e Ressurreição, `estacoes.md`):** na Junção, os 5 encaixes de partes; na Ressurreição, a runa (e o equipamento no Armamento, depois da liberação); cada um cada um com a lista de peças em estoque; pré-visualização da criatura; soma de Vida, Força e Resistência; tipo e habilidade da runa; passivas das partes.
+- **Telas de montagem (Junção e Ressurreição, `estacoes.md`):** na Junção, os 5 encaixes de partes; na Ressurreição, a runa; no Armamento (depois da liberação), o equipamento; cada tela com a lista de peças em estoque; pré-visualização da criatura; soma de Vida, Força e Resistência; tipo e habilidade da runa; passivas das partes.
 - **Contra a onda:** mostra a próxima onda e, a eficácia (definida em `inimigos.md`) do tipo escolhido contra ela (eficaz, normal, fraco).
 - **Estados escritos:** motivo de todo botão desabilitado ("falta runa") e aviso quando a peça some do estoque.
 - **Base:** 640×360, texto de pelo menos 8 px lógicos.
@@ -151,14 +184,15 @@ A criatura é o produto reanimado que o jogador monta na Junção com partes de 
 6. **GIVEN** uma criatura já montada, **WHEN** o jogador tenta montar outra, **THEN** é recusado ("já há uma criatura na bancada").
 
 **Status e passivas**
-7. **GIVEN** um torso (vida 100), membros superiores (+4 de Força), uma cabeça (+1 de Resistência) e a Lâmina (+3 de Força), **WHEN** a criatura é montada, **THEN** a bancada mostra Vida 100, Força soma das partes + 3 e Resistência 1, e as passivas listadas.
+7. **GIVEN** Corpo Reforçado, Garras de Harpia, Elmo de Osso e uma Lâmina Enferrujada equipada, sem melhorias e com minigame "normal", **WHEN** a criatura é montada, **THEN** o status final é Vida 110, Força 16 e Resistência 2, e as passivas listadas.
+7a. **GIVEN** o N1 da Junção, minigame "ótimo" (+10%) e Corpo Reforçado + Garras de Harpia, **WHEN** o corpo é montado, **THEN** Vida = `round(100 × 1,10 × 1,10) = 121` e Força = `round(13 × 1,10) = 14`, e a Resistência continua 1.
 8. **GIVEN** Resistência 3 e um inimigo de dano 13, **WHEN** o inimigo ataca, **THEN** a criatura perde 10 de vida.
 9. **GIVEN** Resistência 5 e um inimigo de dano 2, **WHEN** o inimigo ataca, **THEN** a criatura perde 1 de vida (nunca 0).
 10. **GIVEN** modificadores que levariam Força ou Vida a 0 ou menos, **WHEN** a criatura é montada, **THEN** os dois valem pelo menos 1.
 
 **Runa, tipo e gatilhos**
 11. **GIVEN** uma runa de Fogo, **WHEN** a criatura ataca um inimigo, **THEN** o dano é do tipo Fogo e o resultado mostra se foi eficaz, normal ou fraco (conforme o GDD de Inimigos).
-12. **GIVEN** uma runa com gatilho no início da luta, **WHEN** a luta começa, **THEN** a habilidade dispara no turno 0 sem ação do jogador.
+12. **GIVEN** uma runa com gatilho no início da luta (Fogo), **WHEN** a luta começa, **THEN** a habilidade dispara no turno 1, antes do golpe normal, sem ação do jogador.
 13. **GIVEN** uma runa com gatilho periódico (a cada N turnos), **WHEN** passam N turnos de 0,6 s, **THEN** a habilidade dispara a cada N turnos.
 14. **GIVEN** uma runa com gatilho por vida baixa, **WHEN** a vida cruza o limiar, **THEN** dispara uma única vez na luta; se o golpe que cruza o limiar mata a criatura, não dispara.
 15. **GIVEN** dois gatilhos no mesmo turno, **WHEN** o turno resolve, **THEN** a ordem é início da luta, periódico, vida baixa.
@@ -177,9 +211,9 @@ A criatura é o produto reanimado que o jogador monta na Junção com partes de 
 | # | Pergunta | Dono | Resolver até |
 |---|---|---|---|
 | 1 | Lista final de tipos (Físico, Fogo, Gelo, Sombra são provisórios) | Diretor do jogo | Antes do GDD de Inimigos |
-| 2 | Quantas peças por encaixe no MVP e quais são as criaturas místicas de origem | Diretor do jogo + narrativa | Antes de implementar o Shopping |
-| 3 | Valores de N (gatilho periódico) e do limiar de vida baixa | Diretor do jogo | Antes de balancear |
-| 4 | Catálogo e custos provisórios (faixa 10 a 40): como se encaixam no budget de 100 | Diretor do jogo | Na implementação, com `/balance-check` |
+| 2 | ~~Quantas peças por encaixe~~ Resolvida: 2 por encaixe no MVP (tabela da regra 9). Falta só a origem lore das criaturas místicas | Diretor do jogo + narrativa | Parcial |
+| 3 | ~~Valores de N e do limiar~~ Resolvida: Gelo N=3, Sombra 30% e cura 25, Fogo 8 (tabela da regra 8, provisórios) | Diretor do jogo | Resolvida |
+| 4 | Catálogo e custos provisórios (tabela da regra 9): como se encaixam no budget de 100 | Diretor do jogo | Na implementação, com `/balance-check` |
 | 5 | ~~Os inimigos têm tipo de ataque?~~ Resolvida em `inimigos.md`: sim, 1 tipo por inimigo | Diretor do jogo | Resolvida |
 | 6 | De onde vêm as partes na lore (a Coleta)? | Diretor do jogo + narrativa | Quando o colega da Coleta for projetado |
 | 7 | Habilidade com ação do jogador (action clicks) no futuro | Diretor do jogo | Quando as interações na arena forem projetadas |
