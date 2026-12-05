@@ -32,6 +32,7 @@ Demo web de Necromancia Corporativa, jogável no navegador do celular em paisage
 | P13 | Modal de confirmação | Overlay | Confirmação de ponto |
 | P14 | Barra de Vida | Data Display | Arena |
 | P15 | Resultado de luta | Data Display | Arena |
+| P16 | Toggle | Input | Tela inicial (Som, Enviar dados de uso) |
 
 ---
 
@@ -317,6 +318,25 @@ Demo web de Necromancia Corporativa, jogável no navegador do celular em paisage
 
 ---
 
+### P16. Toggle
+
+**Category**: Input
+**Used In**: Tela inicial (Som, Enviar dados de uso)
+
+**Description**: Liga ou desliga uma opção; o estado atual é sempre legível sem depender de cor.
+
+**Specification**:
+- Área sensível de pelo menos 40×40 lógicos, cobrindo o ícone ou a caixa e o texto.
+- Estado em ícone ou marca **e** texto ("Som: ligado", "Enviar dados de uso: ligado"); a cor não é o único sinal.
+- Alterna no `pointerdown`, na hora; sem confirmação. A troca de ícone e texto acontece no mesmo quadro.
+- Teclado: Espaço ou Enter com foco; um atalho de uma tecla é opcional (M para som).
+- O estado persiste na sessão (em memória); cada spec diz se a escolha persiste além disso.
+
+**When to Use**: opção binária que vale até ser trocada.
+**When NOT to Use**: ação com efeito imediato e irreversível (usar botão de ação, P2) ou escolha entre 3 ou mais valores (usar lista, P6, ou abas, P12).
+
+---
+
 ## Animation Standards
 
 Valores provisórios, ajustáveis no `config.js`; os da tabela vêm das specs.
@@ -371,7 +391,7 @@ Regras gerais: nenhum som antes do primeiro toque (restrição do navegador; a t
 | Barra de abas | Usado: P12 |
 | Barra de progresso | Gap: a barra de Vida existe (P14); falta a de carregamento (gap 9) |
 | Toast (aviso curto) | Gap 4 |
-| Toggle | Gap 3 (mudo) |
+| Toggle | Usado: P16 |
 | Dropdown, slider, campo de texto | Não usados: sem opções numéricas nem texto livre; o formulário de feedback é externo |
 | Tooltip | Não usado: sem hover (P2) |
 | Rolagem por arrastar | Não usada: a lista pagina com ▲/▼ (P6), para não brigar com o toque |
@@ -382,7 +402,7 @@ Regras gerais: nenhum som antes do primeiro toque (restrição do navegador; a t
 |---|---|---|---|
 | 1 | Tela inicial: toque para começar (libera o som), aviso de privacidade/LGPD e botão de tela cheia | Demo web (P4, pergunta do som) | Alta |
 | 2 | Botão "Pré-wishlist" e fluxo do formulário externo com consentimento | Brief (meta comercial) | Alta |
-| 3 | Toggle de som/mudo, sempre alcançável | Regra de polimento dos protótipos | Alta |
+| 3 | Mudo sempre alcançável nas telas de jogo (o padrão P16 existe; falta posicioná-lo na HUD e no pátio) | Regra de polimento dos protótipos | Média (`/ux-design hud`) |
 | 4 | Toast/recado (recado da Empresa, "Cota cumprida", comunicado do RH) | HUD, terminal, Arena | Média |
 | 5 | Balanço de fim de dia | Terminal (existe no protótipo, sem spec) | Média |
 | 6 | HUD do pátio (verba, placar, metas) | Terminal, Arena | Média (`/ux-design hud`) |
