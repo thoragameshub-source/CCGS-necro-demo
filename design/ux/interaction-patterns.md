@@ -70,7 +70,7 @@ Demo web de Necromancia Corporativa, jogável no navegador do celular em paisage
 - **Exceção, ações que o navegador só permite depois de um gesto** (liberar o áudio, tela cheia, abrir aba nova): em toque agem no `pointerup` (ou `click`), porque o `pointerdown` de toque não conta como gesto de ativação; com mouse e teclado agem direto. A confirmar em aparelho no spike.
 - CSS `touch-action: none` e `user-select: none` no canvas: sem zoom por duplo toque nem rolagem da página.
 - Sem hover: dicas e descrições aparecem em toque curto (selecionar) ou em painel fixo.
-- Ação destrutiva ou cara (comprar, descartar): só quando o evento é de toque (`pointerType == "touch"`), segundo toque no mesmo botão, que vira "Confirmar?" por 2 s. Com mouse ou teclado a ação é direta (decisão do terminal: o jogo não pode ser lento no desktop).
+- Ação destrutiva ou cara (comprar, descartar): só quando o evento é de toque (`pointerType == "touch"`), segundo toque no mesmo botão, que vira "Confirmar?" por 5 s. Com mouse ou teclado a ação é direta (decisão do terminal: o jogo não pode ser lento no desktop).
 - Teclado (W/S, setas, Enter, E, Esc) continua como atalho no desktop; cada atalho tem botão equivalente.
 - Ordem de foco (Tab e W/S): Voltar, depois o conteúdo (cima para baixo, esquerda para direita), depois os botões da barra de ações. O foco inicial vai ao primeiro item selecionável do conteúdo; cada spec lista a sequência exata.
 
@@ -352,7 +352,7 @@ Valores provisórios, ajustáveis no `config.js`; os da tabela vêm das specs.
 | Compra aceita (item pisca) | ~150 ms | Estoque e verba mudam no mesmo quadro |
 | Encaixe de peça | 1 quadro | A peça "trava" e a criatura se redesenha |
 | Planta confirmada ("assenta") | ~100 ms | n/a |
-| "Confirmar?" (2º toque) | 2 s | O botão volta ao normal sozinho |
+| "Confirmar?" (2º toque) | 5 s | O botão volta ao normal sozinho |
 | Pulso (luz de verba, e-mail novo) | ~1 Hz | Fixo com movimento reduzido |
 | Brilho de golpe / número flutuante | 0,15 s / 0,9 s | Os números têm prefixo (▲ ▼ − +) |
 | Abate | ~300 ms | n/a |

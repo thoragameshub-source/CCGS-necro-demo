@@ -127,7 +127,7 @@ Não é o único canal. A **HUD** continua sendo o ponto de exibição de verba,
 ## Game Feel
 
 - **Meta de sensação:** o terminal nunca é a parte lenta do dia. A lentidão burocrática mora no texto da Empresa, não nos cliques.
-- **Resposta:** todo clique tem resposta visual no mesmo frame; a troca de app é instantânea, sem animação de janela; comprar não pede diálogo de confirmação; com mouse e teclado é direto, e em toque o primeiro toque vira "Confirmar?" por 2 s (só bater ponto e encerrar incompleto têm diálogo em qualquer entrada).
+- **Resposta:** todo clique tem resposta visual no mesmo frame; a troca de app é instantânea, sem animação de janela; comprar não pede diálogo de confirmação; com mouse e teclado é direto, e em toque o primeiro toque vira "Confirmar?" por 5 s (só bater ponto e encerrar incompleto têm diálogo em qualquer entrada).
 - **Entrada:** toque e mouse igualmente principais; W/S e setas, Enter ou E e Esc funcionam como atalhos em todas as telas, como já no protótipo.
 
 ## UI Requirements

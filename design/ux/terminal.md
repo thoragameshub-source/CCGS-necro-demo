@@ -220,7 +220,7 @@ CONFIRMAÇÃO DE PONTO (modal sobre o Desktop)
 
 ## Interaction Map
 
-Convenção: "Toque / Mouse" é toque ou clique, ambos no `pointerdown` (P2). O 2º toque "Confirmar?" (2 s) só vale para evento de toque; mouse e teclado agem direto.
+Convenção: "Toque / Mouse" é toque ou clique, ambos no `pointerdown` (P2). O 2º toque "Confirmar?" (5 s) só vale para evento de toque; mouse e teclado agem direto.
 
 **Desktop**
 
@@ -245,7 +245,7 @@ Convenção: "Toque / Mouse" é toque ou clique, ambos no `pointerdown` (P2). O 
 
 | Componente | Toque / Mouse | Teclado | Efeito | Feedback |
 |---|---|---|---|---|
-| Comprar | Toque: 1º toque vira "Confirmar?" por 2 s, 2º compra. Mouse: compra direto | Enter compra direto | Soma ao estoque e desconta a verba | Item pisca; recusa: treme + motivo |
+| Comprar | Toque: 1º toque vira "Confirmar?" por 5 s, 2º compra. Mouse: compra direto | Enter compra direto | Soma ao estoque e desconta a verba | Item pisca; recusa: treme + motivo |
 
 **Relatório:** só abas e paginação, sem ações.
 
@@ -399,7 +399,7 @@ Não existe `design/accessibility-requirements.md`. Esta seção registra só o 
 5. **GIVEN** o Shopping com verba menor que o custo, **WHEN** o jogador tenta comprar, **THEN** nada é descontado, o botão treme e aparece "falta verba".
 6. **GIVEN** verba igual ao custo, **WHEN** o jogador compra, **THEN** a compra é aceita e a verba chega a 0.
 7. **GIVEN** a última rodada concluída, **WHEN** o jogador abre o Shopping, **THEN** os itens aparecem e "Comprar" fica desabilitado com "a última rodada já passou".
-8. **GIVEN** um toque no botão Comprar, **WHEN** o evento é de toque, **THEN** o 1º toque muda o botão para "Confirmar?" por 2 s e só o 2º compra; com mouse, o 1º clique compra.
+8. **GIVEN** um toque no botão Comprar, **WHEN** o evento é de toque, **THEN** o 1º toque muda o botão para "Confirmar?" por 5 s e só o 2º compra; com mouse, o 1º clique compra.
 9. **GIVEN** o Dia 1 sem Armamento liberado, **WHEN** o Shopping abre, **THEN** só as abas Peças e Runas aparecem; Equip. surge no Dia 2, Ingred. no Dia 3 e Material no Dia 4.
 10. **GIVEN** verba inconclusiva no Dia 2, **WHEN** o jogador usa Pedir empréstimo uma vez, **THEN** o segundo pedido fica desabilitado com "sem pedidos neste dia"; no Dia 1 os pedidos são ilimitados e nos Dias 4 e 5 não há.
 11. **GIVEN** verba inconclusiva nos Dias 2 a 5, **WHEN** o jogador toca Encerrar incompleto, **THEN** aparece o modal e só Confirmar fecha o dia.

@@ -148,7 +148,7 @@ RESOLVIDA
 
 | Estado | Comportamento |
 |---|---|
-| Em toque | O 1º toque vira "Confirmar?" por 2 s; o 2º resolve o resto da luta sem lançar poção. |
+| Em toque | O 1º toque vira "Confirmar?" por 5 s; o 2º resolve o resto da luta sem lançar poção. |
 | Com mouse ou teclado | Resolve direto. |
 | Depois de Pular | As poções que sobraram ficam no estoque. |
 
@@ -171,7 +171,7 @@ RESOLVIDA
 
 ## Interaction Map
 
-Convenção: "Toque / Mouse" no `pointerdown` (P2). O 2º toque "Confirmar?" (2 s) só vale em toque e só para **Pular**. Soltar a criatura e Coletar agem no 1º toque.
+Convenção: "Toque / Mouse" no `pointerdown` (P2). O 2º toque "Confirmar?" (5 s) só vale em toque e só para **Pular**. Soltar a criatura e Coletar agem no 1º toque.
 
 **Aguardando**
 
@@ -317,7 +317,7 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que a Ar
 8. **GIVEN** o limite de lançamentos atingido (1; 2 no N2), **WHEN** o jogador toca outra poção, **THEN** é recusada com "limite de lançamentos".
 9. **GIVEN** a luta pausada, **WHEN** o jogador toca uma poção, **THEN** o botão está desabilitado com "pausada" e nada é lançado.
 10. **GIVEN** uma poção sem estoque, **WHEN** a faixa de controles é desenhada, **THEN** o botão dela não aparece; antes do Dia 3 não há botão de poção.
-11. **GIVEN** um toque em Pular, **WHEN** o evento é de toque, **THEN** o 1º toque vira "Confirmar?" por 2 s e só o 2º resolve a luta; com mouse ou teclado resolve direto, e as poções ficam no estoque.
+11. **GIVEN** um toque em Pular, **WHEN** o evento é de toque, **THEN** o 1º toque vira "Confirmar?" por 5 s e só o 2º resolve a luta; com mouse ou teclado resolve direto, e as poções ficam no estoque.
 12. **GIVEN** a luta resolvida em vitória, **WHEN** a tela de resultado abre, **THEN** mostra ícone ✓ e "VITÓRIA", abates, retorno, +1 ponto, drops por matéria-prima e, na 5ª rodada, a linha de blueprint.
 13. **GIVEN** a luta resolvida em derrota, **WHEN** a tela de resultado abre, **THEN** mostra ícone ✗ e "DERROTA", retorno parcial, sem ponto e sem blueprint, com os drops dos abates feitos.
 14. **GIVEN** a tela de resultado, **WHEN** o jogador toca Coletar duas vezes seguidas, **THEN** a criatura é consumida e coletada uma vez só.

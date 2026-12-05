@@ -206,7 +206,7 @@ ALQUIMIA
 
 ## Interaction Map
 
-Convenção: "Toque / Mouse" no `pointerdown` (P2). O 2º toque "Confirmar?" (2 s) só vale em toque e só para **Equipar** e **Fabricar**; Montar e Reanimar agem no 1º toque (a escolha dos encaixes já é reversível).
+Convenção: "Toque / Mouse" no `pointerdown` (P2). O 2º toque "Confirmar?" (5 s) só vale em toque e só para **Equipar** e **Fabricar**; Montar e Reanimar agem no 1º toque (a escolha dos encaixes já é reversível).
 
 **Comum às quatro**
 
@@ -246,7 +246,7 @@ Convenção: "Toque / Mouse" no `pointerdown` (P2). O 2º toque "Confirmar?" (2 
 | Componente | Toque / Mouse | Teclado | Efeito | Feedback |
 |---|---|---|---|---|
 | Linha de equipamento | Seleciona; a prévia mostra antes → depois | W/S, A/D | Atualiza | Linha realçada |
-| Equipar | Toque: 1º toque vira "Confirmar?" por 2 s, 2º equipa. Mouse: direto | Enter direto | O item ocupa o encaixe livre e sai do estoque | Encaixe preenchido; fecha sozinha se foi o último |
+| Equipar | Toque: 1º toque vira "Confirmar?" por 5 s, 2º equipa. Mouse: direto | Enter direto | O item ocupa o encaixe livre e sai do estoque | Encaixe preenchido; fecha sozinha se foi o último |
 
 **Alquimia**
 
@@ -375,11 +375,11 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que as e
 9. **GIVEN** uma runa escolhida na Ressurreição, **WHEN** a runa é tocada, **THEN** a tela mostra tipo, habilidade, retorno e a eficácia (ícone + texto) contra cada inimigo da onda.
 10. **GIVEN** o Armamento sem criatura, **WHEN** o jogador o abre, **THEN** Equipar fica desabilitado: "falta criatura reanimada".
 11. **GIVEN** um equipamento selecionado, **WHEN** a tela mostra a prévia, **THEN** exibe "antes → depois" dos status, e o item só sai do estoque ao equipar.
-12. **GIVEN** um toque em Equipar, **WHEN** o evento é de toque, **THEN** o 1º toque vira "Confirmar?" por 2 s e só o 2º equipa; com mouse, o 1º clique equipa.
+12. **GIVEN** um toque em Equipar, **WHEN** o evento é de toque, **THEN** o 1º toque vira "Confirmar?" por 5 s e só o 2º equipa; com mouse, o 1º clique equipa.
 13. **GIVEN** o último encaixe livre preenchido, **WHEN** o item é equipado, **THEN** a tela fecha sozinha; no N2 o 2º encaixe vale na hora.
 14. **GIVEN** todos os encaixes cheios, **WHEN** o jogador toca Equipar, **THEN** é recusado com "a criatura já está equipada".
 15. **GIVEN** a Alquimia sem ingrediente, **WHEN** o jogador seleciona a receita, **THEN** Fabricar fica desabilitado com o que falta, por exemplo "falta 1 Bile Cinzenta".
-16. **GIVEN** um toque em Fabricar, **WHEN** o evento é de toque, **THEN** o 1º toque vira "Confirmar?" por 2 s e só o 2º fabrica; no N3 a receita rende 2 poções pelo mesmo custo.
+16. **GIVEN** um toque em Fabricar, **WHEN** o evento é de toque, **THEN** o 1º toque vira "Confirmar?" por 5 s e só o 2º fabrica; no N3 a receita rende 2 poções pelo mesmo custo.
 17. **GIVEN** qualquer estação aberta, **WHEN** o jogador toca Voltar ou aperta Esc sem confirmar, **THEN** nada é consumido.
 18. **GIVEN** uma tela de 844×390 em paisagem, **WHEN** qualquer estação abre, **THEN** nenhum controle fica cortado e todo alvo tem pelo menos 40×40 lógicos.
 19. **GIVEN** um teclado sem mouse, **WHEN** o jogador percorre as quatro estações, **THEN** consegue preencher, esvaziar, montar, reanimar, equipar, fabricar e voltar sem tocar o mouse.
