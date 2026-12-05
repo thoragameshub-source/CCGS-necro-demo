@@ -56,19 +56,19 @@ O terminal é o computador do expediente. O jogador prepara o dia (compra insumo
 
 ### ASCII Wireframe
 
-Todos os apps usam a moldura P5: barra de estado 24 px, conteúdo 296 px, barra de ações 40 px. Proporção aproximada (1 coluna ≈ 10 px).
+Todos os apps usam a moldura P5: barra de estado 40 px, conteúdo 280 px, barra de ações 40 px. Proporção aproximada (1 coluna ≈ 10 px).
 
 ```text
 DESKTOP
 ┌────────────────────────────────────────────────────────────────┐
-│ ◄ Verba 120 · Rodada 2/5 · ● luz de verba                      │ 24
+│ ◄ Verba 120 · Rodada 2/5 · ● luz de verba                      │ 40
 ├────────────────────────────────────────────────────────────────┤
 │ ┌────────┐ ┌────────┐ ┌────────┐   ┌──────────────────────┐    │
 │ │Shopping│ │Relatór.│ │E-mails●│   │ PAINEL DE EXPEDIENTE │    │
 │ └────────┘ └────────┘ └────────┘   │ Dia 2 · Cota 3/5     │    │
 │ ┌────────┐ ┌────────┐              │ Verba: ok            │    │
 │ │Manuten.│ │ Planta │              │ Empréstimo: 1 pedido │    │
-│ └────────┘ └────────┘              └──────────────────────┘    │ 296
+│ └────────┘ └────────┘              └──────────────────────┘    │ 280
 │ motivo do botão desabilitado (P7)                              │
 ├────────────────────────────────────────────────────────────────┤
 │ [Bater ponto] [Pedir empréstimo (50)] [Encerrar incompleto]    │ 40
@@ -123,8 +123,8 @@ CONFIRMAÇÃO DE PONTO (modal sobre o Desktop)
 
 ### Layout Zones
 
-- **Barra de estado (24 px):** Voltar 40×40 à esquerda (a área sensível é maior que o desenho), verba, rodada, luz de verba inconclusiva e, nos apps de melhoria, os pontos. Aparece em todo app.
-- **Conteúdo (296 px):** varia por app, como nos wireframes.
+- **Barra de estado (40 px):** Voltar 40×40 à esquerda, verba, rodada, luz de verba inconclusiva e, nos apps de melhoria, os pontos. Aparece em todo app.
+- **Conteúdo (280 px):** varia por app, como nos wireframes.
 - **Linha de motivo (P7):** 16 px acima da barra de ações; só ocupa espaço quando há botão desabilitado.
 - **Barra de ações (40 px):** ações do app. No Desktop, as 3 saídas do expediente.
 - **Decisões de layout:** as saídas do expediente ficam na barra de ações do Desktop (alcance fácil, confirmação evita toque errado); o e-mail aberto ocupa a tela cheia (texto de 12 px não cabe em painel de 264 px); o Shopping mostra 5 linhas por página porque as abas ocupam 40 px.
@@ -351,7 +351,7 @@ Com `prefers-reduced-motion`: sem tremer nem pulsar (destaque fixo); o piscar vi
 | Nenhum gesto exclusivo de toque (pinça, duplo toque, segurar) | Sim | `touch-action: none`; só toque simples e o arrastar da Planta (com alternativa) |
 | Confirmação contra toque errado | Sim | Compra, melhoria e resposta pedem "Confirmar?" só em toque; Bater ponto e Encerrar pedem modal em qualquer entrada |
 | Foco visível para teclado | Sim | Contorno de 2 px no item em foco, além do realce |
-| Controle por gamepad | Não | Fora do escopo da demo (gamepad parcial na configuração do projeto) |
+| Controle por gamepad | Não | Fora do escopo da demo (`Gamepad Support: None` na configuração) |
 | Funciona em retrato | Não | Pausa com o aviso "gire o celular" (P4) |
 
 ---

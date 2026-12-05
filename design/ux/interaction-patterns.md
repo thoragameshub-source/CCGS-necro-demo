@@ -116,8 +116,8 @@ Demo web de Necromancia Corporativa, jogável no navegador do celular em paisage
 **Description**: Três faixas fixas em todas as telas.
 
 **Specification**:
-- Barra de estado em cima (24 px): saldo, rodada, luz de verba, botão Voltar (40×40, substitui Esc).
-- Conteúdo no meio (296 px).
+- Barra de estado em cima (40 px, para caber o Voltar de 40×40 sem invadir o conteúdo): saldo, rodada, luz de verba, botão Voltar (substitui Esc).
+- Conteúdo no meio (280 px).
 - Barra de ações embaixo (40 px).
 - A barra de estado aparece em todo app do terminal (`terminal.md`).
 - Margem de 8 px; nada importante nos 8 px das bordas.
@@ -135,7 +135,7 @@ Demo web de Necromancia Corporativa, jogável no navegador do celular em paisage
 **Description**: Lista de linhas, painel de detalhe fixo e botão de ação na barra de ações.
 
 **Specification**:
-- Linhas de 40 px com 4 px de espaço, ~6 por tela. Excesso usa paginação com botões ▲/▼ de 40×40; sem rolagem por arrastar.
+- Linhas de 40 px com 4 px de espaço, 5 a 6 por tela (5 com abas ou linha de motivo). Excesso usa paginação com botões ▲/▼ de 40×40; sem rolagem por arrastar.
 - Um toque seleciona e mostra o detalhe no painel fixo (equivalente do hover, proibido pelo P2).
 - Comprar, equipar e fabricar usam a confirmação de 2 toques do P2.
 - Teclado: W/S ou setas movem a seleção; Enter aciona o botão.

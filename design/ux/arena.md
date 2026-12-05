@@ -53,7 +53,7 @@ A Arena é onde a criatura luta sozinha e o jogador vê se a montagem funcionou.
 
 ```text
 AGUARDANDO
-│ ◄ Verba 120 · Rodada 2/5                                       │ 24
+│ ◄ Verba 120 · Rodada 2/5                                       │ 40
 │ ┌ criatura ────────────────┐ ┌ onda (3 inimigos) ─────────────┐│
 │ │ Remendado · Runa Fogo    │ │ Caçador     V 30 F 4 R 1  ⚔    ││
 │ │ Vida 90 Força 8 Resist 2 │ │   fraqueza: fogo ▲ eficaz      ││
@@ -64,7 +64,7 @@ AGUARDANDO
 │ [Soltar a criatura]                                            │ 40
 
 EM LUTA
-│ Verba 120 · Rodada 2/5 · turno 4              (sem Voltar)     │ 24
+│ Verba 120 · Rodada 2/5 · turno 4              (sem Voltar)     │ 40
 │                                       ┌ Caçador   ▓▓▓▓░ 20/30 ┐│
 │   (criatura)  ▓▓▓▓▓░ 58/90            │ Caçador   ▓▓▓▓▓ 30/30 ││
 │   figura à esquerda                   │ Piromante ▓▓▓▓▓ 25/25 ││
@@ -73,7 +73,7 @@ EM LUTA
 │ [❚❚][1x][2x][4x]   [Pular]                    [Tônico][Ferro]  │ 40
 
 RESOLVIDA
-│ ◄  Verba 120 · Rodada 2/5                                      │
+│ Verba 120 · Rodada 2/5                        (sem Voltar)     │
 │              VITÓRIA  ✓            (texto + ícone)             │
 │  Abates: 3/3     Retorno: +65     Ponto de melhoria: +1        │
 │  Drops: Osso ×2 · Couro ×1                                     │
@@ -83,9 +83,9 @@ RESOLVIDA
 
 ### Layout Zones
 
-- **Barra de estado (24 px):** Voltar (só em Aguardando), verba, rodada e, em luta, o número do turno. Em luta e em Resolvida não há Voltar (a Arena consome a entrada).
+- **Barra de estado (40 px):** Voltar (só em Aguardando), verba, rodada e, em luta, o número do turno. Em luta e em Resolvida não há Voltar (a Arena consome a entrada).
 - **Aguardando:** à esquerda o cartão da criatura (tipo, runa, status, habilidade, prévia); à direita os 3 cartões da onda no formato do dossiê (nome, Vida, Força, Resistência, ícone do ataque, marcas de fraqueza e resistência) com a eficácia da criatura contra cada um (ícone + texto "eficaz / normal / fraco"). Texto de decisão em 12 px; rótulos em 8 px.
-- **Em luta:** a arena ocupa o conteúdo (296 px): a criatura à esquerda e os inimigos empilhados à direita, cada um com a barra de Vida e o valor numérico sempre visíveis. O log da última ação é uma linha de 12 px logo acima da faixa inferior.
+- **Em luta:** a arena ocupa o conteúdo (280 px): a criatura à esquerda e os inimigos empilhados à direita, cada um com a barra de Vida e o valor numérico sempre visíveis. O log da última ação é uma linha de 12 px logo acima da faixa inferior.
 - **Faixa inferior (40 px, P10):** à esquerda Pausa, 1x, 2x e 4x (40×40, 4 px entre eles); Pular separado por 8 px ou mais; à direita os botões de poção (40×40, com ícone, quantidade e atalho no desktop).
 - **Resolvida:** vitória ou derrota com ícone e texto, abates, retorno, ponto, drops por matéria-prima e, na vitória da 5ª rodada, a linha de blueprint; Coletar na barra de ações.
 - **Números flutuantes** (regra de UI): dourado = dano, verde = eficaz, cinza = fraco, vermelho = revide, sempre com prefixo de texto: **▲** eficaz, **▼** fraco, **−** revide, sem prefixo no dano normal. 12 px, sobem por 0,9 s. "Congelado" e "+25" (Sombra) aparecem como texto.
@@ -265,7 +265,7 @@ Com `prefers-reduced-motion`: sem brilho nem tremor; os números flutuantes apar
 | Nenhum gesto exclusivo de toque | Sim | Só toque simples; `touch-action: none` |
 | Confirmação contra toque errado | Parcial | Só Pular pede "Confirmar?" em toque; poção, pausa e velocidade agem no 1º toque (a luta é em tempo real) |
 | Foco visível para teclado | Sim | Contorno de 2 px |
-| Gamepad | Não | Fora do escopo da demo |
+| Gamepad | Não | Fora do escopo da demo (`Gamepad Support: None` na configuração) |
 | Funciona em retrato | Não | Pausa automática com o aviso "gire o celular" (P4) |
 
 ---

@@ -54,7 +54,7 @@ As estações são onde o jogador monta a criatura entre as rodadas: a Junção 
 
 ### ASCII Wireframe
 
-Todas as telas usam a moldura P5: barra de estado 24 px, conteúdo 296 px, barra de ações 40 px.
+Todas as telas usam a moldura P5: barra de estado 40 px, conteúdo 280 px, barra de ações 40 px.
 
 ```text
 JUNÇÃO (principal)
@@ -118,8 +118,8 @@ ALQUIMIA
 
 ### Layout Zones
 
-- **Barra de estado (24 px):** Voltar 40×40, verba, rodada. Sem pontos de melhoria (ficam na Manutenção, no terminal).
-- **Conteúdo (296 px):** à esquerda encaixes ou lista; à direita detalhe e pré-visualização. Texto de decisão (nomes de peça, status, motivos) em 12 px; rótulos como "Torso" em 8 px.
+- **Barra de estado (40 px):** Voltar 40×40, verba, rodada. Sem pontos de melhoria (ficam na Manutenção, no terminal).
+- **Conteúdo (280 px):** à esquerda encaixes ou lista; à direita detalhe e pré-visualização. Texto de decisão (nomes de peça, status, motivos) em 12 px; rótulos como "Torso" em 8 px.
 - **Linha de motivo (P7)** acima da barra de ações. **Barra de ações:** um botão grande (Montar, Reanimar, Equipar, Fabricar); no minigame, Pular.
 - **Junção:** 5 encaixes de 40 px em coluna; o 6º (2º sobressalente) só existe com a Junção no N2. Tocar um encaixe troca a prévia e o status pela lista de estoque dele; tocar uma linha preenche e a linha "nenhuma" esvazia.
 - **Ressurreição:** o corpo é só leitura (a prévia); o único encaixe é a runa.
@@ -323,7 +323,7 @@ Com `prefers-reduced-motion`: sem tremer; o resultado do minigame e a recusa só
 | Nenhum gesto exclusivo de toque | Sim | Só toque simples; `touch-action: none` |
 | Confirmação contra toque errado | Parcial | Equipar e Fabricar pedem "Confirmar?" só em toque; Montar e Reanimar não (a escolha dos encaixes é reversível) |
 | Foco visível para teclado | Sim | Contorno de 2 px |
-| Gamepad | Não | Fora do escopo da demo |
+| Gamepad | Não | Fora do escopo da demo (`Gamepad Support: None` na configuração) |
 | Funciona em retrato | Não | Pausa com o aviso "gire o celular" (P4); o que o minigame faz ao retomar está em aberto |
 
 ---
