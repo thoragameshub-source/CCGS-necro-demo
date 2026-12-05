@@ -141,7 +141,7 @@ RESULTADOS (mesma moldura; barra de status "Resultados")
 | Sem URL do formulário | A faixa não aparece e o conteúdo ganha 96 px de respiro. |
 | Resultados | Faixa sempre completa (nunca recolhida); botão "Recomeçar". |
 | Demissão recomendada | **Fora da demo** (só do Dia 6 em diante). Texto longo do RH no lugar das metas, sem faixa de pré-wishlist, botão "Recomeçar o dia" que volta ao mesmo dia refeito. |
-| Dado nulo | Sem comentário do RH, a linha some; sem empréstimo no dia, o valor é 0; sem mensagem nova do colega, a linha de aviso some. |
+| Dado nulo | Sem comentário do RH, a linha some; sem empréstimo no dia, o valor é 0; sem mensagem nova do colega, a linha de aviso some; **no Dia 5 a linha nunca aparece**, porque o ciclo termina e a mensagem não seria lida. |
 | Mensagem nova do colega | O GDD do terminal entrega e-mail como parte do balanço (no máximo 1 por dia). O Balanço mostra "Nova mensagem do colega no terminal."; o ícone de e-mails ganha o ponto ● no terminal do dia seguinte. |
 | Retrato | O aviso "gire o celular" (P4) cobre tudo; nada anda enquanto isso, porque a tela não tem tempo correndo. |
 | Guarda de entrada | Nos primeiros 400 ms (provisório) o botão Continuar ignora entrada, para o toque ou a tecla que confirmou "Bater ponto" não pular o Balanço. |
@@ -285,7 +285,7 @@ Nível comprometido em `design/accessibility-requirements.md`: Basic + 3 extras 
 16. **GIVEN** um teclado, **WHEN** o jogador percorre com Tab, **THEN** o foco inicial está no botão principal e a ordem segue a faixa e volta ao botão.
 17. **GIVEN** um celular em retrato, **WHEN** o Balanço abre, **THEN** aparece o aviso "gire o celular" e os controles não respondem.
 
-18. **GIVEN** um e-mail novo do colega entregue no balanço, **WHEN** o Balanço abre, **THEN** aparece a linha "Nova mensagem do colega no terminal."; sem mensagem nova, a linha não aparece.
+18. **GIVEN** um e-mail novo do colega entregue no balanço, **WHEN** o Balanço abre, **THEN** aparece a linha "Nova mensagem do colega no terminal."; sem mensagem nova, a linha não aparece; **no Balanço do Dia 5 a linha não aparece**, mesmo com mensagem entregue.
 
 **Evidência (UI, BLOCKING):** screenshots retidos em `production/qa/evidence/` do Balanço (padrão, com advertência, incompleto, Dia 5), com a faixa completa e recolhida, dos Resultados, e em retrato com o aviso.
 
