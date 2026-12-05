@@ -224,7 +224,7 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que o co
 ## Localization Considerations
 
 - Idioma da demo: pt-BR, textos em arquivo de strings (chave → texto), nunca dentro da tela.
-- Chaves próprias: "Quer jogar o jogo completo?", "QUERO SABER DO JOGO", "Como usamos seu e-mail", "Abrimos o formulário em outra aba…", "Abrir o formulário de novo", "Não abriu? Copiar link", "Copiar link", "Link copiado", "Abrir", o texto de apresentação de 2 linhas e o texto recolhido.
+- Chaves próprias: "Quer jogar o jogo completo?", "QUERO SABER DO JOGO", "Como usamos seu e-mail", "Abrimos o formulário em outra aba…", "Abrir o formulário de novo", "Copiar link", "Link copiado", "Abrir", o texto de apresentação de 2 linhas e o texto recolhido.
 - Limites de caracteres (P3, com 40% de margem): botão principal 20 ("QUERO SABER DO JOGO" tem 19 e cabe; a largura de 280 px comporta até 40); texto de apresentação 60 por linha, 2 linhas; link de detalhes 22.
 - "Wishlist" é jargão em inglês; o texto em pt-BR usa "lista de interesse".
 - O formulário externo tem seu próprio idioma; o link pode levar o código do idioma do jogo.
@@ -243,12 +243,12 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que o co
 7. **GIVEN** a cópia indisponível, **WHEN** o jogador toca "Copiar link", **THEN** a URL aparece em texto com a nota "copie manualmente".
 8. **GIVEN** que o jogador já clicou num dia anterior, **WHEN** abre um Balanço seguinte, **THEN** a faixa aparece recolhida numa linha de 40 px, com "Abrir de novo"; nos Resultados volta à faixa completa.
 9. **GIVEN** a URL do formulário não configurada, **WHEN** o Balanço abre, **THEN** a faixa não aparece e nenhuma mensagem de erro é mostrada ao jogador.
-10. **GIVEN** o link "Como usamos seu e-mail", **WHEN** o jogador o aciona, **THEN** o modal informativo abre por cima, e Fechar ou Esc voltam sem mudar nada.
+10. **GIVEN** a faixa antes do clique, com o link "Como usamos seu e-mail", **WHEN** o jogador o aciona, **THEN** o modal informativo abre por cima, e Fechar ou Esc voltam sem mudar nada.
 11. **GIVEN** a faixa visível, **WHEN** o jogador toca no Continuar, **THEN** a tela avança normalmente; a faixa nunca bloqueia o fluxo.
 12. **GIVEN** uma tela de 844×390 em paisagem, **WHEN** a faixa aparece, **THEN** nenhum controle fica cortado e todo alvo mede ao menos 40×40 lógicos.
 13. **GIVEN** uma tela de 844×340, **WHEN** a faixa aparece, **THEN** nenhum controle fica cortado e todo alvo mede ao menos 40 lógicos (≈ 37 CSS px).
 14. **GIVEN** qualquer controle da faixa, **WHEN** o jogador toca, **THEN** a resposta visual aparece em até 1 quadro (meta; medida no spike).
-15. **GIVEN** um teclado, **WHEN** o jogador percorre com Tab, **THEN** a ordem é o conteúdo da tela, o botão, o link de detalhes, o fallback (se visível) e o Continuar.
+15. **GIVEN** um teclado, **WHEN** o jogador percorre com Tab, **THEN** a ordem é o conteúdo da tela, o botão (ou "Abrir o formulário de novo"), o link de detalhes antes do clique ou "Copiar link" e "Abrir" depois, e o Continuar.
 16. **GIVEN** um celular em retrato, **WHEN** o Balanço está aberto, **THEN** aparece o aviso "gire o celular" e a faixa não responde.
 
 **Evidência (UI, BLOCKING):** screenshots retidos em `production/qa/evidence/` da faixa completa, depois do clique (com fallback), recolhida nos balanços seguintes, com o modal de detalhes, e em retrato com o aviso.
