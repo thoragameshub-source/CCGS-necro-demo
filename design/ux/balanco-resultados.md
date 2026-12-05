@@ -60,22 +60,23 @@ Diferença do protótipo: ao recomeçar nos Resultados, o protótipo vai direto 
 
 ### ASCII Wireframe
 
-**As contas do Balanço (12 px, linhas de 16 px):** bloco superior em duas colunas, 64 px (3 metas à esquerda, 4 números à direita); mensagem de advertência ou encerramento incompleto, 16 px; texto da Empresa, 2 linhas, 28 px (pior caso, com a falta registrada, cerca de 105 caracteres em 2 linhas de 60); comentário do RH, 2 linhas, 28 px (o maior texto normal tem 98 caracteres); margens e espaços, cerca de 20 px. Total ≈ 156 px contra os 184 px que a faixa deixa (28 px de folga); com a faixa recolhida sobram 240 px.
+**As contas do Balanço (12 px, linhas de 16 px):** bloco superior em duas colunas, 64 px (3 metas à esquerda, 4 números à direita); mensagem de advertência ou encerramento incompleto, 16 px; texto da Empresa, 2 linhas, 28 px (pior caso, com a falta registrada, cerca de 105 caracteres em 2 linhas de 60); comentário do RH, 2 linhas, 28 px (o maior texto normal tem 98 caracteres); linha de nova mensagem do colega (só quando chega), 16 px; margens e espaços, cerca de 20 px. Total ≈ 172 px contra os 184 px que a faixa deixa (12 px de folga); com a faixa recolhida sobram 240 px. **Todas as coordenadas y abaixo são do conteúdo (0 a 280, depois da barra de status de 40 px).**
 
 ```text
 BALANÇO (640×360, moldura P5)
 ┌ barra de status (40) ─ Balanço · Dia 2 ──────────────────────────┐
 │ (sem Voltar: o dia já fechou)                                    │
 ├ conteúdo 280 ────────────────────────────────────────────────────┤
-│ ✓ Cobrir o budget              Caixa no fechamento        120    │ y 48
+│ ✓ Cobrir o budget              Caixa no fechamento        120    │ y 8
 │ ✓ Cota de produção (5/5)       Budget do dia              100    │
 │ ✗ Meta de resultado (≥ 30)     Empréstimo recebido         50    │
-│                                Resultado do dia           −30    │ y 112
-│ Advertência: oportunidade de desenvolvimento.                    │ y 124
-│ A Empresa recolhe a sobra e o estoque. Falta de 30 registrada    │ y 144
+│                                Resultado do dia           −30    │ y 56–72
+│ Advertência: oportunidade de desenvolvimento.                    │ y 80
+│ A Empresa recolhe a sobra e o estoque. Falta de 30 registrada    │ y 100
 │ e coberta pela Empresa no budget de amanhã.                      │
-│ RH: Sua atuação de hoje abriu novas oportunidades de             │ y 176
+│ RH: Sua atuação de hoje abriu novas oportunidades de             │ y 132
 │ desenvolvimento. A Empresa não cobrará por elas.                 │
+│ Nova mensagem do colega no terminal.                             │ y 164
 │ ┌ faixa de pré-wishlist (96) ─────────────────────────────────┐  │ y 184–280
 │ │ Quer jogar o jogo completo? ...  [QUERO SABER DO JOGO]      │  │
 │ └─────────────────────────────────────────────────────────────┘  │
@@ -84,12 +85,12 @@ BALANÇO (640×360, moldura P5)
 └──────────────────────────────────────────────────────────────────┘
 
 RESULTADOS (mesma moldura; barra de status "Resultados")
-│ Ciclo de avaliação concluído (título 20 px)                      │ y 48
-│ 5 dias de expediente concluídos                                  │ y 72
-│ Rodadas vencidas: 18   perdidas: 7     Dias refeitos: 0          │ y 96–144
+│ Ciclo de avaliação concluído (título 20 px)                      │ y 8
+│ N dias de expediente concluídos (N vem do config.js)             │ y 40
+│ Rodadas vencidas: 18   perdidas: 7     Dias refeitos: 0          │ y 64–112
 │ Empréstimos: 2   Advertências: 1       Falta coberta: 30         │
 │ Encerramentos incompletos: 0                                     │
-│ A Empresa agradece o seu período. Considere-se remunerado.       │ y 152
+│ A Empresa agradece o seu período. Considere-se remunerado.       │ y 120
 │ ┌ faixa de pré-wishlist (96, completa) ───────────────────────┐  │ y 184–280
 │ └─────────────────────────────────────────────────────────────┘  │
 │              [        RECOMEÇAR        ]                         │ barra de ações
@@ -98,9 +99,9 @@ RESULTADOS (mesma moldura; barra de status "Resultados")
 
 ### Layout Zones
 
-- **Barra de status (40 px):** título e dia; sem Voltar nas duas telas.
-- **Bloco de metas e números (y 48–112):** metas à esquerda (✓ ou ✗ mais texto), números à direita (rótulo à esquerda, valor alinhado à direita; o resultado negativo leva sinal "−"). Estado nunca só por cor.
-- **Mensagens (y 124–176):** advertência ou encerramento incompleto, texto da Empresa, comentário do RH.
+- **Barra de status (40 px):** variante do P5, com título e dia no lugar de saldo, rodada e luz de verba, e **sem Voltar** nas duas telas, porque o dia já fechou. Registrada como variante do P5 em `interaction-patterns.md`.
+- **Bloco de metas e números (y 8–72):** metas à esquerda (✓ ou ✗ mais texto), números à direita (rótulo à esquerda, valor alinhado à direita; o resultado negativo leva sinal "−"). Estado nunca só por cor.
+- **Mensagens (y 80–180):** advertência ou encerramento incompleto, texto da Empresa, comentário do RH e, só quando o colega mandou mensagem, a linha "Nova mensagem do colega no terminal." (12 px, y 164–180).
 - **Faixa de pré-wishlist (y 184–280):** 96 px completa, ou 40 px recolhida nos balanços seguintes (então o texto sobe e sobram 56 px de respiro). Nos Resultados, sempre completa.
 - **Barra de ações (40 px):** um botão grande: Continuar (Balanço, com o rótulo "Próximo dia" ou "Encerrar o ciclo" no Dia 5), "Recomeçar" nos Resultados, "Recomeçar o dia" na variante da demissão.
 - **Demissão recomendada (fora da demo):** substitui o bloco de metas pelo texto longo do RH (160 caracteres, em 3 linhas) e sem faixa de pré-wishlist.
@@ -140,7 +141,8 @@ RESULTADOS (mesma moldura; barra de status "Resultados")
 | Sem URL do formulário | A faixa não aparece e o conteúdo ganha 96 px de respiro. |
 | Resultados | Faixa sempre completa (nunca recolhida); botão "Recomeçar". |
 | Demissão recomendada | **Fora da demo** (só do Dia 6 em diante). Texto longo do RH no lugar das metas, sem faixa de pré-wishlist, botão "Recomeçar o dia" que volta ao mesmo dia refeito. |
-| Dado nulo | Sem comentário do RH, a linha some; sem empréstimo no dia, o valor é 0. |
+| Dado nulo | Sem comentário do RH, a linha some; sem empréstimo no dia, o valor é 0; sem mensagem nova do colega, a linha de aviso some. |
+| Mensagem nova do colega | O GDD do terminal entrega e-mail como parte do balanço (no máximo 1 por dia). O Balanço mostra "Nova mensagem do colega no terminal."; o ícone de e-mails ganha o ponto ● no terminal do dia seguinte. |
 | Retrato | O aviso "gire o celular" (P4) cobre tudo; nada anda enquanto isso, porque a tela não tem tempo correndo. |
 | Guarda de entrada | Nos primeiros 400 ms (provisório) o botão Continuar ignora entrada, para o toque ou a tecla que confirmou "Bater ponto" não pular o Balanço. |
 
@@ -174,6 +176,8 @@ Convenção: ação no `pointerdown` (P2), exceto a pré-wishlist (abrir aba no 
 | Metas (cobrir o budget, cota, meta de resultado) e valores de referência (cota, meta de 30) | Expediente | lê | Valores vêm do `config.js`; a tela não os hardcoda |
 | Tipo de fechamento (ponto, incompleto, demissão) | Expediente | lê | Define a mensagem e o botão |
 | Advertência e falta coberta | Expediente | lê | Zero ou ausente: a linha some |
+| Mensagem nova do colega (sim ou não) | Terminal (e-mails) | lê | Define a linha de aviso |
+| Número de dias do ciclo | Configuração (`config.js`) | lê | Texto "N dias de expediente concluídos" |
 | Comentário do RH | Expediente (índice e faixa) | lê | Texto escolhido pelo Expediente; vazio, a linha some. O índice em si só aparece em modo de desenvolvimento |
 | Histórico do ciclo (rodadas vencidas e perdidas, empréstimos, advertências, incompletos, dias refeitos, falta) | Expediente | lê | Só nos Resultados |
 | Já clicou na pré-wishlist | Sessão (jogo) | lê | Define faixa completa ou recolhida |
@@ -254,7 +258,7 @@ Nível comprometido em `design/accessibility-requirements.md`: Basic + 3 extras 
 ## Localization Considerations
 
 - Idioma da demo: pt-BR, textos em arquivo de strings, nunca dentro da tela.
-- **Chaves próprias:** "Balanço · Dia N", "Resultados", os rótulos das três metas, "Caixa no fechamento", "Budget do dia", "Empréstimo recebido", "Resultado do dia", "Advertência: oportunidade de desenvolvimento.", "Encerramento incompleto registrado.", o texto da Empresa e o da falta, o prefixo "RH:", os cinco textos do RH, "Próximo dia", "Encerrar o ciclo", "Recomeçar", "Recomeçar o dia" e o resumo dos Resultados.
+- **Chaves próprias:** "Balanço · Dia N", "Resultados", os rótulos das três metas, "Caixa no fechamento", "Budget do dia", "Empréstimo recebido", "Resultado do dia", "Advertência: oportunidade de desenvolvimento.", "Encerramento incompleto registrado.", o texto da Empresa e o da falta, o prefixo "RH:", os cinco textos do RH, "Próximo dia", "Encerrar o ciclo", "Recomeçar", "Recomeçar o dia", "Nova mensagem do colega no terminal." e o resumo dos Resultados.
 - **Limites (P3, com 40% de margem):** botão 20 (os rótulos têm no máximo 17); rótulo de meta 28 (o maior tem 26); texto da Empresa e do RH, 60 por linha, 2 linhas (o pior caso tem 105 caracteres e cabe).
 - O texto da demissão (160 caracteres, 3 linhas) fica no limite de 3 linhas e é conteúdo de narrativa.
 - O RH e a Empresa são marca e entram na lista de tradução da Narrativa.
@@ -280,6 +284,8 @@ Nível comprometido em `design/accessibility-requirements.md`: Basic + 3 extras 
 15. **GIVEN** qualquer controle, **WHEN** o jogador toca, **THEN** a resposta visual aparece em até 1 quadro e a troca de tela em até 100 ms (meta; medida no spike).
 16. **GIVEN** um teclado, **WHEN** o jogador percorre com Tab, **THEN** o foco inicial está no botão principal e a ordem segue a faixa e volta ao botão.
 17. **GIVEN** um celular em retrato, **WHEN** o Balanço abre, **THEN** aparece o aviso "gire o celular" e os controles não respondem.
+
+18. **GIVEN** um e-mail novo do colega entregue no balanço, **WHEN** o Balanço abre, **THEN** aparece a linha "Nova mensagem do colega no terminal."; sem mensagem nova, a linha não aparece.
 
 **Evidência (UI, BLOCKING):** screenshots retidos em `production/qa/evidence/` do Balanço (padrão, com advertência, incompleto, Dia 5), com a faixa completa e recolhida, dos Resultados, e em retrato com o aviso.
 

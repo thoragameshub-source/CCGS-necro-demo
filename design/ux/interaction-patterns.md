@@ -138,6 +138,7 @@ Demo web de Necromancia Corporativa, jogável no navegador do celular em paisage
 - Conteúdo no meio (280 px).
 - Barra de ações embaixo (40 px).
 - A barra de estado aparece em todo app do terminal (`terminal.md`).
+- **Variante sem Voltar** (Balanço e Resultados, `balanco-resultados.md`): título e dia no lugar de saldo, rodada e luz de verba, sem botão Voltar, porque o dia já fechou.
 - Margem de 8 px; nada importante nos 8 px das bordas.
 
 **When to Use**: toda tela.

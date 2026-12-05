@@ -264,7 +264,7 @@ Nível comprometido em `design/accessibility-requirements.md`: Basic + 3 extras 
 | 3 | A abertura da aba pelo `OS.shell_open` do Godot, disparada no `pointerup`, funciona no toque, no iPhone Safari e no Android Chrome? Confirmar também que o `pointerdown` de toque seria bloqueado | Spike | Spike em aparelho |
 | 4 | A taxa "10% de quem termina o Dia 1" só vale para quem deixou a telemetria ligada: registrar no brief | Brief | Antes do teste com jogadores |
 | 5 | Recolher a faixa depois do clique (proposta de UX): manter ou mostrar a faixa completa todo dia? | UX | Teste com jogadores |
-| 6 | Reserva de 96 px no Balanço e nos Resultados: essas telas ainda não têm spec | UX | Quando o Balanço ganhar spec |
+| 6 | ~~Reserva de 96 px no Balanço e nos Resultados~~ Resolvida: `design/ux/balanco-resultados.md` | UX | Resolvida |
 | 7 | Nível de acessibilidade do projeto (`/ux-design accessibility`) | UX | Pré-produção |
 | 8 | Telemetria: lista final de eventos e campo oculto de origem no formulário | Analytics + brief | Spike |
 | 9 | O navegador do celular pode descartar a aba do jogo em segundo plano; sem save, o jogador volta ao Dia 1. Testar no spike; alternativa: abrir o formulário na mesma aba com aviso | Spike + UX | Spike em aparelho |
