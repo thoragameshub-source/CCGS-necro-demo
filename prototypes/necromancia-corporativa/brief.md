@@ -43,10 +43,17 @@ A pressão chega na rodada 3 a 5 do Dia 1, quando a verba não cobre mais corpo 
 ## Demo goal
 Goal: jam. Uma demo em Godot 4, exportada para web (itch.io), liberada para pré-gameplay. Ela existe para medir tração e decidir se o jogo completo vale o investimento de tempo.
 Pergunta da demo: o jogador quer voltar ao dia seguinte, e a receita segura deixa de vencer sempre?
+Objetivo comercial: a demo web é a vitrine do jogo completo, pensado para PC e/ou app (Steam e lojas). Ela capta interesse (pré-wishlist) para decidir se há tração que justifique o investimento.
+Requisitos de entrega:
+- Hospedada de forma simples, em domínio próprio com HTTPS (itch.io só como espelho opcional para descoberta).
+- Jogável no navegador do celular em paisagem: toque no lugar de teclado, alvos de toque grandes, aviso "gire o celular" e layout que aguente a barra do navegador.
+- Um botão leva a um formulário externo de interesse (pré-wishlist), com texto de consentimento (LGPD).
+- Stack da demo: decidida depois de um spike de carregamento e de teste em aparelhos reais (Godot exportado para web, ou evoluir o protótipo web atual); o Godot segue como stack do jogo completo.
 
 ### Escopo da demo
 - Dentro: expediente de 5 dias; Junção, Ressurreição, Armamento (Dia 2) e Alquimia (Dia 3); Manutenção de Bancadas (3 níveis); terminal com Shopping, Relatório, E-mails (Empresa e colega da Coleta, com respostas) e Planta; índice oculto e RH.
 - Fora: Forja e blueprints (Dia 4), decoração, apostas e action clicks, loot e meta-progressão, áudio de produção.
+- Riscos da entrega web: o runtime do Godot na web e o `.wasm` podem pesar no carregamento e passar do limite por arquivo de alguns hosts (a verificar); no celular em paisagem a escala inteira em 640×360 deixa o jogo pequeno e a grade de 24 px e o texto de 8 px ficam pequenos para toque; o Safari do iPhone não oferece tela cheia nem travar a orientação para jogos (a verificar).
 - Riscos: o colega da Coleta tem pendências de design (`terminal.md`, OQ1 e OQ2: lore, roteiro e cadência); 5 dias com 25 lutas é uma sessão longa e a taxa de conclusão tende a cair.
 
 ### Critérios de tração (provisórios, a confirmar)
@@ -59,6 +66,8 @@ Pergunta da demo: o jogador quer voltar ao dia seguinte, e a receita segura deix
 | Nota de diversão (1 a 5) | média 3,8 ou mais |
 | Jogariam o jogo completo | 40% ou mais |
 | Receita segura vence todos os dias | em menos de 30% das partidas |
+| Clicam em pré-wishlist | 10% ou mais de quem termina o Dia 1 |
+| Abrem e carregam no celular em paisagem | 90% ou mais das sessões em celular chegam ao primeiro clique |
 
 Sem esses números a demo não decide nada. Se não baterem, não se segue para o jogo completo.
 
@@ -78,6 +87,9 @@ Sem esses números a demo não decide nada. Se não baterem, não se segue para 
 - [ ] Alquimia (Dia 3): poções fabricadas e lançadas pelo jogador durante a luta — `design/gdd/alquimia.md`
 - [ ] Demo em Godot 4 com export web
 - [ ] Telemetria mínima (funil por dia, vitórias por rodada, receita segura) e formulário de feedback
+- [ ] Hospedagem em domínio próprio, com HTTPS
+- [ ] Jogável no navegador do celular em paisagem (toque, alvos grandes, aviso "gire o celular")
+- [ ] Botão de pré-wishlist que abre um formulário externo, com consentimento (LGPD)
 
 ## Your systems
 - economia aberta com budget fixo · in the slice
@@ -100,6 +112,7 @@ Sem esses números a demo não decide nada. Se não baterem, não se segue para 
 
 ## Out of scope
 - Apostas e venda de espólios: add it as a feature
+- Versão para Steam e lojas de app: grow it (depois do resultado da demo)
 - Forja e blueprints (Dia 4) e decoração: grow it (fora da demo; Manutenção de Bancadas, Planta e Alquimia entram na demo, ver Demo goal)
 - Interação na arena (apostas, action clicks): add it as a feature
 - Game art de produção antes da lore e do game design elaborado: grow it
