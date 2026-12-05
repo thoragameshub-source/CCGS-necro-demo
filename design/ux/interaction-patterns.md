@@ -206,7 +206,8 @@ Demo web de Necromancia Corporativa, jogável no navegador do celular em paisage
 **Description**: Faixa inferior de 40 px durante a luta, com velocidade e poções.
 
 **Specification**:
-- Pausa, 1x, 2x, 4x e Pular (5 × 40 px + espaços de 4 px = 216 px) à esquerda; poções à direita.
+- Pausa, 1x, 2x, 4x (4 × 40 px + espaços de 4 px) à esquerda; Pular separado deles por pelo menos 8 px; poções à direita.
+- Pular é irreversível (resolve a luta sem lançar poção): em toque pede o 2º toque "Confirmar?" (P2); com mouse e teclado age direto. Poção, pausa e velocidade agem no 1º toque.
 - Poção: botão de 40×40 por poção em estoque (ícone, quantidade, atalho 1/2/3 no desktop). Sem estoque, o botão some.
 - Usar poção é um toque só, sem confirmação (acontece durante a luta). O botão desabilita no turno em que não pode ser usado, com o motivo pelo P7.
 - Aguardando: "Soltar a criatura" na barra de ações. Resolvida: "Coletar" no lugar do Enter.

@@ -210,7 +210,6 @@ CONFIRMAÇÃO DE PONTO (modal sobre o Desktop)
 |---|---|
 | Normal | Estações selecionáveis; destino válido destacado (contorno + ícone, não só cor). |
 | Posição inválida | Aviso escrito ("posição inválida"); "Confirmar posição" desabilitado. |
-| Bloqueada | Só leitura: sem alvos e com o aviso "bloqueada" no lugar da linha de ações. A condição de bloqueio vem de `estacoes.md`. |
 
 **Confirmação de ponto** (também usada por "Encerrar incompleto")
 - Modal com o texto do que acontece (fecha o dia) e dois botões, Voltar e Confirmar. Esc ou Voltar fecham sem mudar nada. Tocar fora do modal não confirma nem fecha.
@@ -374,7 +373,7 @@ Não existe `design/accessibility-requirements.md`. Esta seção registra só o 
 ## Localization Considerations
 
 - Idioma da demo: pt-BR. Textos em arquivo de strings (chave → texto), nunca dentro da tela.
-- Cada motivo de botão desabilitado tem chave própria ("faltam rodadas", "falta verba", "a última rodada já passou", "escolha um item", "nível máximo", "sem pontos", "posição inválida", "bloqueada").
+- Cada motivo de botão desabilitado tem chave própria ("faltam rodadas", "falta verba", "a última rodada já passou", "escolha um item", "nível máximo", "sem pontos", "posição inválida").
 - Reservar 30% de largura extra nos rótulos de botão para tradução futura; abas e rótulos de 40 px não quebram linha (truncar com "…" e mostrar o texto inteiro no detalhe).
 - E-mails e dossiê quebram linha sozinhos; o e-mail cabe em ~11 linhas de 12 px e pagina com ▲/▼ se passar.
 - Números sem separador de milhar (valores pequenos); moeda e ícones não mudam por idioma.
@@ -414,7 +413,7 @@ Não existe `design/accessibility-requirements.md`. Esta seção registra só o 
 |---|---|---|---|
 | 1 | Esc dentro do e-mail aberto volta à lista (e só o 2º Esc fecha o app): é o certo, ou deve ir direto ao Desktop como nos outros apps? | UX | Antes de implementar E-mails |
 | 2 | Compra e melhoria com mouse sem limite de repetição: precisa de trava anti-clique-duplo (ex.: ignorar o 2º clique em 150 ms)? | UX + dev | Spike |
-| 3 | A regra de bloqueio da Planta e as dimensões do pátio vêm de `estacoes.md`: confirmar que as células saem com pelo menos 24 px | Estações | Antes de implementar a Planta |
+| 3 | As dimensões do pátio vêm de `estacoes.md`: confirmar que as células saem com pelo menos 24 px. A Planta nunca fica bloqueada (o terminal só abre fora da luta); a linha "só leitura quando bloqueada" do `terminal.md` UI Requirements deve ser corrigida no GDD | Estações | Antes de implementar a Planta |
 | 4 | Quantas linhas de lista cabem em ~340 px de altura visível (5 no Shopping, 6 nos outros) | UX | Spike em aparelho |
 | 5 | Gesto e aviso de som antes do primeiro toque (também em `interaction-patterns.md`) | UX | Spike |
 | 6 | Limite de 1 e-mail do colega por dia, respostas prontas e mudança de tom (GDD terminal OQ 1 e 2) | Diretor do jogo + narrativa | Antes dos e-mails |
