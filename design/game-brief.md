@@ -40,6 +40,28 @@ A pressão chega na rodada 3 a 5 do Dia 1, quando a verba não cobre mais corpo 
 - Fechar o dia cobrindo o budget e batendo a meta de resultado, por cinco dias.
 - Falha: verba inconclusiva sem saída. Do Dia 6 em diante isso é "Demissão recomendada" e o dia recomeça. Não há game over definitivo.
 
+## Demo goal
+Goal: jam. Uma demo em Godot 4, exportada para web (itch.io), liberada para pré-gameplay. Ela existe para medir tração e decidir se o jogo completo vale o investimento de tempo.
+Pergunta da demo: o jogador quer voltar ao dia seguinte, e a receita segura deixa de vencer sempre?
+
+### Escopo da demo
+- Dentro: expediente de 5 dias; Junção, Ressurreição, Armamento (Dia 2) e Alquimia (Dia 3); Manutenção de Bancadas (3 níveis); terminal com Shopping, Relatório, E-mails (Empresa e colega da Coleta, com respostas) e Planta; índice oculto e RH.
+- Fora: Forja e blueprints (Dia 4), decoração, apostas e action clicks, loot e meta-progressão, áudio de produção.
+- Riscos: o colega da Coleta tem pendências de design (`terminal.md`, OQ1 e OQ2: lore, roteiro e cadência); 5 dias com 25 lutas é uma sessão longa e a taxa de conclusão tende a cair.
+
+### Critérios de tração (provisórios, a confirmar)
+| Medida | Alvo |
+|---|---|
+| Testadores que iniciam | 30 ou mais |
+| Terminam o Dia 1 | 60% ou mais |
+| Chegam ao Dia 3 (Alquimia) | 35% ou mais |
+| Terminam os 5 dias | 20% ou mais |
+| Nota de diversão (1 a 5) | média 3,8 ou mais |
+| Jogariam o jogo completo | 40% ou mais |
+| Receita segura vence todos os dias | em menos de 30% das partidas |
+
+Sem esses números a demo não decide nada. Se não baterem, não se segue para o jogo completo.
+
 ## Features
 - [x] Depósito com 6 itens (2 corpos, 2 runas, lâmina, placa), custo e efeito visíveis
 - [x] Bancada: junção rápida de corpo, equipamento e runa
@@ -53,6 +75,9 @@ A pressão chega na rodada 3 a 5 do Dia 1, quando a verba não cobre mais corpo 
 - [x] Inimigos com Vida, Força, Resistência, tipo de ataque, fraqueza e resistência (6 inimigos, ondas por tabela de dia e rodada) — `design/gdd/inimigos.md`
 - [x] Estações separadas: Junção (monta o corpo), Ressurreição (a runa reanima) e Armamento (Dia 2, equipamento), com minigame opcional de clique na Junção e na Ressurreição — `design/gdd/estacoes.md`
 - [x] Terminal como computador: Shopping, Relatório, E-mails, Manutenção de Bancadas (3 níveis por pontos de vitória) e Planta (layout do pátio) — `design/gdd/terminal.md`
+- [ ] Alquimia (Dia 3): poções fabricadas e lançadas pelo jogador durante a luta — `design/gdd/alquimia.md`
+- [ ] Demo em Godot 4 com export web
+- [ ] Telemetria mínima (funil por dia, vitórias por rodada, receita segura) e formulário de feedback
 
 ## Your systems
 - economia aberta com budget fixo · in the slice
@@ -75,7 +100,7 @@ A pressão chega na rodada 3 a 5 do Dia 1, quando a verba não cobre mais corpo 
 
 ## Out of scope
 - Apostas e venda de espólios: add it as a feature
-- Melhorias de estação em 3 níveis, app Manutenção de Bancadas, app Planta (layout do pátio), Alquimia, Forja e decoração: grow it
+- Forja e blueprints (Dia 4) e decoração: grow it (fora da demo; Manutenção de Bancadas, Planta e Alquimia entram na demo, ver Demo goal)
 - Interação na arena (apostas, action clicks): add it as a feature
 - Game art de produção antes da lore e do game design elaborado: grow it
 - Loot, raridades e meta-progressão: grow it
