@@ -97,11 +97,11 @@ RESOLVIDA
 |---|---|---|
 | Cartão da criatura | P8 | Aguardando |
 | Cartão de inimigo (dossiê) com eficácia | P8, P3 | Aguardando; versão compacta em luta |
-| Barra de Vida + valor numérico | P3 | Em luta |
+| Barra de Vida + valor numérico | P14 | Em luta |
 | Faixa de controles (Pausa, velocidade, Pular, poções) | P10 | Em luta |
 | Botão de poção (ícone, quantidade, atalho) | P10, P7 | Em luta |
 | Botão de ação grande | P5, P7 | Aguardando (Soltar), Resolvida (Coletar) |
-| Tela de resultado | P3 | Resolvida |
+| Tela de resultado | P15 | Resolvida |
 
 ### Information Hierarchy
 
@@ -165,6 +165,8 @@ RESOLVIDA
 **Orientação e aba (P4)**
 - Em retrato ou com a aba em segundo plano, a luta entra em **Pausada** automaticamente. Ao voltar, continua pausada e o jogador toca Retomar (a luta não anda sem ele). O minigame das estações, que não tem pausa, **reinicia** ao voltar *(decisão proposta)*.
 
+**Carregamento e erro:** não há carregamento (dados locais e em memória) nem erro de sistema; toda falha do jogador é uma recusa escrita (P7). Falha de telemetria é silenciosa e nunca bloqueia a tela.
+
 ---
 
 ## Interaction Map
@@ -195,6 +197,8 @@ Convenção: "Toque / Mouse" no `pointerdown` (P2). O 2º toque "Confirmar?" (2 
 
 **Para o GDD:** o `arena.md` define 1, 2 e 3 como velocidade; esta spec move a velocidade para ←/→ e deixa 1 a 3 para as poções (`alquimia.md`). Falta ajustar o `arena.md`.
 
+**Ordem de foco (Tab e W/S):** Aguardando: Voltar, Soltar a criatura. Em luta: Pausa, 1x, 2x, 4x, Pular, poções (esquerda para direita). Resolvida: Coletar.
+
 ---
 
 ## Data Requirements
@@ -214,6 +218,9 @@ Convenção: "Toque / Mouse" no `pointerdown` (P2). O 2º toque "Confirmar?" (2 
 
 Regra: a luta é determinística (`rng` semeado + lançamentos por turno). Os pontos do índice nunca são exibidos (só na chave de desenvolvimento). Valores (tempo do turno 0,6 s, durações dos efeitos) vêm do `config.js`.
 
+**Atualização:** Vida, turno, efeitos e log atualizam a cada turno, no mesmo quadro do golpe; poções e estoque só ao lançar; o resultado uma vez, ao resolver.
+**Nulo:** sem criatura mostra "sem criatura pronta"; sem poções a área fica vazia; sem blueprint a linha não aparece; sem inimigos vivos a barra mostra 0.
+
 ---
 
 ## Events Fired
@@ -231,6 +238,8 @@ Telemetria da demo (snake_case, passado). Sem dado pessoal.
 | `battle_collected` | Coletar | dia, rodada, ponto ganho |
 
 Nenhum evento dispara efeito de jogo. A lista final é do spike e do `analytics-engineer`.
+
+**Sem evento:** Voltar e o aparecimento do resultado (coberto por `battle_resolved`).
 
 ---
 
@@ -290,7 +299,7 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que a Ar
 - Chaves próprias: "sem criatura pronta", "limite de lançamentos", "pausada", "lançada", "Confirmar?", "VITÓRIA", "DERROTA", "Cota cumprida", "congelado".
 - Nomes de inimigos, runas, poções, matérias-primas e blueprints vêm do catálogo, não da tela.
 - O log "Criatura golpeia Caçador: ▲ 12" é uma string com parâmetros (ator, alvo, prefixo, valor), para a ordem das palavras mudar em outro idioma.
-- Reservar 30% de largura extra nos rótulos; o log de uma linha trunca com "…" em 12 px se passar.
+- Limites de caracteres: tabela do P3, já com 40% de margem para tradução; o que passar trunca com "…" e o texto inteiro aparece no detalhe. O log tem o limite de 60 caracteres (P3).
 - Números sem separador; os prefixos ▲, ▼, − e + não mudam por idioma.
 - Outro idioma só troca o arquivo de strings.
 
@@ -318,6 +327,9 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que a Ar
 18. **GIVEN** uma tela de 844×390 em paisagem, **WHEN** qualquer estado da Arena aparece, **THEN** nenhum controle fica cortado e todo alvo tem pelo menos 40×40 lógicos.
 19. **GIVEN** um teclado sem mouse, **WHEN** o jogador percorre Aguardando, Em luta e Resolvida, **THEN** consegue soltar, pausar, mudar a velocidade, lançar poções, pular e coletar sem tocar o mouse.
 20. **GIVEN** `prefers-reduced-motion`, **WHEN** há golpes, **THEN** não há brilho nem tremor, só os números fixos com o prefixo.
+21. **GIVEN** qualquer tela da Arena, **WHEN** o jogador toca um controle, **THEN** a resposta visual aparece em até 1 quadro e a nova tela completa em até 100 ms (meta; medida no spike).
+22. **GIVEN** uma tela de 844×340 (barra do navegador visível), **WHEN** qualquer estado da Arena abre, **THEN** nenhum controle fica cortado e todo alvo mede pelo menos 40 lógicos (≈ 37 CSS px; a meta de 44 CSS px vale a partir de 390 px de altura).
+23. **GIVEN** um teclado, **WHEN** o jogador percorre cada tela com Tab ou W/S, **THEN** o foco segue a ordem definida no Interaction Map e nunca fica preso nem sai da tela.
 
 **Evidência (UI, BLOCKING):** um screenshot retido em `production/qa/evidence/` por estado (Aguardando, Em luta com poções, Pausada, Resolvida em vitória e em derrota), em paisagem, mais um de retrato com o aviso.
 

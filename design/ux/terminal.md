@@ -134,12 +134,12 @@ CONFIRMAÇÃO DE PONTO (modal sobre o Desktop)
 | Componente | Padrão | Onde |
 |---|---|---|
 | Ícone de app (96×64, alvo ≥ 40) | P2 | Desktop |
-| Aba (40 px) | P2, P6 | Shopping, Relatório |
+| Aba (40 px) | P12 | Shopping, Relatório |
 | Lista selecionável + detalhe | P6 | Shopping, E-mails, Manutenção |
 | Botão com motivo | P7 | todos |
 | Botão de resposta pronta | P2, P6 | E-mails (leitura) |
 | Mapa com objetos arrastáveis | P11 | Planta |
-| Modal de confirmação | P2 | Confirmação de ponto |
+| Modal de confirmação | P13 | Confirmação de ponto |
 
 ### Information Hierarchy
 
@@ -214,6 +214,8 @@ CONFIRMAÇÃO DE PONTO (modal sobre o Desktop)
 **Confirmação de ponto** (também usada por "Encerrar incompleto")
 - Modal com o texto do que acontece (fecha o dia) e dois botões, Voltar e Confirmar. Esc ou Voltar fecham sem mudar nada. Tocar fora do modal não confirma nem fecha.
 
+**Carregamento e erro:** não há carregamento (dados locais e em memória) nem erro de sistema; toda falha do jogador é uma recusa escrita (P7). Falha de telemetria é silenciosa e nunca bloqueia a tela.
+
 ---
 
 ## Interaction Map
@@ -276,6 +278,8 @@ Convenção: "Toque / Mouse" é toque ou clique, ambos no `pointerdown` (P2). O 
 | Confirmar | Fecha o dia | Enter | Vai ao Balanço |
 | Voltar | Volta ao Desktop | Esc | Nada muda |
 
+**Ordem de foco (Tab e W/S):** Desktop: ícones (esquerda para direita, cima para baixo), depois Bater ponto, Pedir empréstimo, Encerrar incompleto. Apps: Voltar, abas, lista, botão de ação. E-mails em leitura: Voltar à lista, depois as respostas de cima para baixo. Planta: Voltar, estações (ordem da grade), Confirmar posição, Cancelar. Confirmação: foco inicial em Confirmar; Tab alterna com Voltar.
+
 ---
 
 ## Data Requirements
@@ -297,6 +301,9 @@ Convenção: "Toque / Mouse" é toque ou clique, ambos no `pointerdown` (P2). O 
 
 Regra: a tela nunca guarda cópia de dado de outro sistema; lê na hora de abrir. Todo valor (custos, limites, tempos) vem do `config.js`, nunca fixo na tela.
 
+**Atualização:** cada tela lê os dados ao abrir e de novo a cada evento que os muda (compra, empréstimo, melhoria, e-mail lido), nunca por polling; a barra de estado atualiza no mesmo quadro.
+**Nulo:** número ausente mostra "—"; estoque 0 mostra "nenhum"; caixa sem e-mails mostra "Nenhuma mensagem"; Relatório sem rodadas mostra "nenhuma rodada ainda"; dossiê sem dados mostra só o nome da onda.
+
 ---
 
 ## Events Fired
@@ -317,6 +324,8 @@ Telemetria da demo (snake_case, passado). Sem dado pessoal.
 | `station_moved` | posição confirmada | estação |
 
 Nenhum evento dispara efeito de jogo. A lista final de telemetria é do spike e do `analytics-engineer`.
+
+**Sem evento** (navegação ou só leitura): Voltar, trocar de aba, selecionar linha, paginar, abrir e cancelar a Confirmação.
 
 ---
 
@@ -374,7 +383,7 @@ Não existe `design/accessibility-requirements.md`. Esta seção registra só o 
 
 - Idioma da demo: pt-BR. Textos em arquivo de strings (chave → texto), nunca dentro da tela.
 - Cada motivo de botão desabilitado tem chave própria ("faltam rodadas", "falta verba", "a última rodada já passou", "escolha um item", "nível máximo", "sem pontos", "posição inválida").
-- Reservar 30% de largura extra nos rótulos de botão para tradução futura; abas e rótulos de 40 px não quebram linha (truncar com "…" e mostrar o texto inteiro no detalhe).
+- Limites de caracteres: tabela do P3, já com 40% de margem para tradução; o que passar trunca com "…" e o texto inteiro aparece no detalhe.
 - E-mails e dossiê quebram linha sozinhos; o e-mail cabe em ~11 linhas de 12 px e pagina com ▲/▼ se passar.
 - Números sem separador de milhar (valores pequenos); moeda e ícones não mudam por idioma.
 - Outro idioma só troca o arquivo de strings; os e-mails são conteúdo da Narrativa e entram na lista de tradução dela.
@@ -402,6 +411,9 @@ Não existe `design/accessibility-requirements.md`. Esta seção registra só o 
 17. **GIVEN** um celular em retrato, **WHEN** o terminal está aberto, **THEN** aparece "gire o celular", o jogo pausa e, ao girar de volta, o terminal reaparece no mesmo estado.
 18. **GIVEN** `prefers-reduced-motion`, **WHEN** a compra é recusada ou a luz de verba pulsa, **THEN** não há tremor nem pulso, só texto e destaque fixo.
 19. **GIVEN** um teclado sem mouse, **WHEN** o jogador percorre Desktop, Shopping, E-mails e Manutenção, **THEN** consegue abrir, selecionar, comprar, responder, melhorar e voltar sem tocar o mouse.
+20. **GIVEN** qualquer tela do terminal, **WHEN** o jogador toca um controle, **THEN** a resposta visual aparece em até 1 quadro e a nova tela completa em até 100 ms (meta; medida no spike).
+21. **GIVEN** uma tela de 844×340 (barra do navegador visível), **WHEN** qualquer tela do terminal abre, **THEN** nenhum controle fica cortado e todo alvo mede pelo menos 40 lógicos (≈ 37 CSS px; a meta de 44 CSS px vale a partir de 390 px de altura).
+22. **GIVEN** um teclado, **WHEN** o jogador percorre cada tela com Tab ou W/S, **THEN** o foco segue a ordem definida no Interaction Map e nunca fica preso nem sai da tela.
 
 **Evidência (UI, BLOCKING):** um screenshot retido em `production/qa/evidence/` por tela tocada (Desktop, Shopping, Relatório, E-mails lista e leitura, Manutenção, Planta, Confirmação), em paisagem, mais um de retrato com o aviso.
 
@@ -421,3 +433,4 @@ Não existe `design/accessibility-requirements.md`. Esta seção registra só o 
 | 8 | Quantos dias de histórico o Relatório guarda? (GDD terminal OQ 4) | Diretor do jogo | Antes do Relatório |
 | 9 | Nível de acessibilidade do projeto e leitor de tela em canvas (`/ux-design accessibility`) | UX | Pré-produção |
 | 10 | Telemetria do terminal: lista final de eventos e consentimento LGPD | Analytics + brief | Spike |
+| 11 | O Depósito (vista somente leitura do estoque, regra 5 do `terminal.md`) não tem tela nesta spec: vira aba "Estoque" no Shopping ou app próprio? | Diretor do jogo + UX | Antes de implementar o Shopping |

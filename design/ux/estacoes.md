@@ -200,6 +200,8 @@ ALQUIMIA
 
 **Comum às quatro:** Esc ou Voltar sem confirmar não consome nada. Com a tela aberta, o terminal não abre e um toque em outra estação do pátio é ignorado.
 
+**Carregamento e erro:** não há carregamento (dados locais e em memória) nem erro de sistema; toda falha do jogador é uma recusa escrita (P7). Falha de telemetria é silenciosa e nunca bloqueia a tela.
+
 ---
 
 ## Interaction Map
@@ -253,6 +255,8 @@ Convenção: "Toque / Mouse" no `pointerdown` (P2). O 2º toque "Confirmar?" (2 
 | Linha de receita | Seleciona; mostra custo e estoque | W/S | Atualiza o detalhe | Linha realçada |
 | Fabricar | Toque: 2 toques. Mouse: direto | Enter direto | Gasta ingredientes e soma a poção | O estoque de poções sobe no mesmo quadro |
 
+**Ordem de foco (Tab e W/S):** Voltar, encaixes (cima para baixo), lista de estoque (quando aberta), botão de ação (Montar, Reanimar, Equipar ou Fabricar). No minigame o único foco é Pular; Espaço e Enter acionam o toque.
+
 ---
 
 ## Data Requirements
@@ -272,6 +276,9 @@ Convenção: "Toque / Mouse" no `pointerdown` (P2). O 2º toque "Confirmar?" (2 
 
 Regra: a tela não calcula o status final; pede o resultado ao sistema da Criatura e o exibe. Valores (tempos, bônus do minigame, custos) vêm do `config.js`.
 
+**Atualização:** lê ao abrir e a cada mudança de encaixe ou de estoque, no mesmo quadro; nunca por polling.
+**Nulo:** encaixe vazio mostra "nenhuma"; status sem torso mostra "—"; estoque 0 mostra "nenhum"; sem onda, a eficácia mostra "—".
+
 ---
 
 ## Events Fired
@@ -289,6 +296,8 @@ Telemetria da demo (snake_case, passado). Sem dado pessoal.
 | `minigame_skipped` | Pular ou erro | estação |
 
 Nenhum evento dispara efeito de jogo. A lista final é do spike e do `analytics-engineer`.
+
+**Sem evento** (só preenche a prévia até confirmar): Voltar, selecionar linha, paginar, preencher ou esvaziar encaixe. Só Montar, Reanimar, Equipar e Fabricar geram evento.
 
 ---
 
@@ -347,7 +356,7 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que as e
 - Idioma da demo: pt-BR, textos em arquivo de strings (chave → texto), nunca dentro da tela.
 - Cada motivo tem chave própria: "falta torso", "falta corpo", "falta runa", "já há um corpo em espera", "falta criatura reanimada", "a criatura já está equipada", "escolha um equipamento do estoque", "escolha uma receita", "falta 1 Bile Cinzenta" (item e quantidade como parâmetros).
 - Nomes de peças, runas, equipamentos e receitas vêm do catálogo (Criatura, Armamento, Alquimia), não da tela.
-- Reservar 30% de largura extra nos rótulos; rótulos de encaixe de 8 px podem truncar com "…", e a peça escolhida (12 px) mostra o nome inteiro no detalhe.
+- Limites de caracteres: tabela do P3, já com 40% de margem para tradução; o que passar trunca com "…" e o texto inteiro aparece no detalhe. Rótulos de encaixe de 8 px seguem o limite de 11 caracteres.
 - Resultados do minigame ("normal", "bom", "ótimo") e eficácia ("eficaz", "normal", "fraco") são chaves de string, sempre com texto e ícone.
 - Outro idioma só troca o arquivo de strings.
 
@@ -375,6 +384,9 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que as e
 18. **GIVEN** uma tela de 844×390 em paisagem, **WHEN** qualquer estação abre, **THEN** nenhum controle fica cortado e todo alvo tem pelo menos 40×40 lógicos.
 19. **GIVEN** um teclado sem mouse, **WHEN** o jogador percorre as quatro estações, **THEN** consegue preencher, esvaziar, montar, reanimar, equipar, fabricar e voltar sem tocar o mouse.
 20. **GIVEN** `prefers-reduced-motion`, **WHEN** uma ação é recusada, **THEN** não há tremor, só o texto do motivo.
+21. **GIVEN** qualquer tela das estações, **WHEN** o jogador toca um controle, **THEN** a resposta visual aparece em até 1 quadro e a nova tela completa em até 100 ms (meta; medida no spike).
+22. **GIVEN** uma tela de 844×340 (barra do navegador visível), **WHEN** qualquer estação abre, **THEN** nenhum controle fica cortado e todo alvo mede pelo menos 40 lógicos (≈ 37 CSS px; a meta de 44 CSS px vale a partir de 390 px de altura).
+23. **GIVEN** um teclado, **WHEN** o jogador percorre cada tela com Tab ou W/S, **THEN** o foco segue a ordem definida no Interaction Map e nunca fica preso nem sai da tela.
 
 **Evidência (UI, BLOCKING):** um screenshot retido em `production/qa/evidence/` por tela (Junção principal e com lista aberta, minigame, Ressurreição, Armamento, Alquimia), em paisagem, mais um de retrato com o aviso.
 

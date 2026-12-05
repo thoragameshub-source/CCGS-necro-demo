@@ -28,6 +28,10 @@ Demo web de Necromancia Corporativa, jogável no navegador do celular em paisage
 | P9 | Minigame de toque único | Input | Junção, Ressurreição |
 | P10 | Controles da Arena | Input | Arena |
 | P11 | Arrastar e soltar | Input | Planta |
+| P12 | Abas | Navigation | Shopping, Relatório |
+| P13 | Modal de confirmação | Overlay | Confirmação de ponto |
+| P14 | Barra de Vida | Data Display | Arena |
+| P15 | Resultado de luta | Data Display | Arena |
 
 ---
 
@@ -66,6 +70,7 @@ Demo web de Necromancia Corporativa, jogável no navegador do celular em paisage
 - Sem hover: dicas e descrições aparecem em toque curto (selecionar) ou em painel fixo.
 - Ação destrutiva ou cara (comprar, descartar): só quando o evento é de toque (`pointerType == "touch"`), segundo toque no mesmo botão, que vira "Confirmar?" por 2 s. Com mouse ou teclado a ação é direta (decisão do terminal: o jogo não pode ser lento no desktop).
 - Teclado (W/S, setas, Enter, E, Esc) continua como atalho no desktop; cada atalho tem botão equivalente.
+- Ordem de foco (Tab e W/S): Voltar, depois o conteúdo (cima para baixo, esquerda para direita), depois os botões da barra de ações. O foco inicial vai ao primeiro item selecionável do conteúdo; cada spec lista a sequência exata.
 
 **When to Use**: todo controle.
 **When NOT to Use**: n/a.
@@ -84,6 +89,17 @@ Demo web de Necromancia Corporativa, jogável no navegador do celular em paisage
 - 8 px lógicos (~9 CSS px): só rótulos curtos, legendas e flavor que não bloqueiam decisão.
 - Contraste mínimo 4,5:1 sobre o fundo; cores definidas pela art bible (ainda inexistente).
 - A spec de cada tela lista qual texto é "de decisão".
+- Limites de caracteres, já com 40% de margem para tradução (capacidade ÷ 1,4). As larguras assumem uma fonte pixel com avanço de 7 px em 12 px e 5 px em 8 px (a confirmar na art bible):
+
+| Elemento | Largura útil | Capacidade | Limite pt-BR |
+|---|---|---|---|
+| Botão de ação | 208 px | 29 | 20 |
+| Aba | 124 px | 17 | 12 |
+| Linha de lista (nome) | 220 px | 31 | 22 |
+| Linha de motivo, log da Arena | 624 px | 89 | 60 |
+| Linha de painel de detalhe | 264 px | 37 | 26 |
+| Resposta pronta de e-mail (2 linhas) | 2 × 600 px | 170 | 120 |
+| Rótulo de 8 px | 80 px | 16 | 11 |
 
 **When to Use**: toda tela.
 **When NOT to Use**: n/a.
@@ -102,7 +118,7 @@ Demo web de Necromancia Corporativa, jogável no navegador do celular em paisage
 - Ao voltar para paisagem retoma de onde parou, sem perder estado.
 - Sem fullscreen forçado nem trava de orientação.
 - Botão opcional "Tela cheia", visível só onde `requestFullscreen` existe (Android Chrome); no iPhone Safari não aparece.
-- A barra do navegador pode reduzir a altura visível: P1 se adapta; cada spec de tela confirma que seus alvos sobrevivem a ~340 px de altura.
+- A barra do navegador pode reduzir a altura visível: P1 se adapta; cada spec de tela confirma que seus controles não ficam cortados a 340 px de altura. A 340 px a escala é ~0,94× e o alvo de 40 lógicos mede ~38 CSS px (abaixo dos 44 da meta, que vale a partir de ~390 px de altura).
 - Aba em segundo plano: pausa e retoma ao voltar.
 
 **When to Use**: sempre ativo.
@@ -235,6 +251,72 @@ Demo web de Necromancia Corporativa, jogável no navegador do celular em paisage
 
 ---
 
+### P12. Abas
+
+**Category**: Navigation
+**Used In**: Shopping, Relatório
+
+**Description**: Barra de abas para trocar entre grupos de conteúdo da mesma tela.
+
+**Specification**:
+- Barra de 40 px no topo do conteúdo, larguras iguais, no máximo 5 abas; rótulo de até 12 caracteres (P3).
+- Aba ativa com contorno e negrito (não só cor). Troca instantânea.
+- Teclado: A/D ou ←/→. Aba não liberada não aparece.
+
+**When to Use**: 2 a 5 grupos paralelos de conteúdo.
+**When NOT to Use**: 6 ou mais grupos, ou hierarquia (usar lista, P6).
+
+---
+
+### P13. Modal de confirmação
+
+**Category**: Overlay
+**Used In**: Confirmação de ponto (Bater ponto, Encerrar incompleto)
+
+**Description**: Caixa sobre a tela, para ações que fecham o dia.
+
+**Specification**:
+- Escurece o fundo; texto de até 2 linhas em 12 px dizendo o que acontece.
+- Dois botões de 40 px: Voltar (esquerda) e Confirmar (direita), separados por 8 px ou mais.
+- Esc é Voltar; Enter confirma (como no GDD); foco inicial em Confirmar. Tocar fora do modal não faz nada.
+
+**When to Use**: ação irreversível que fecha o dia.
+**When NOT to Use**: ações comuns (usar o 2º toque do P2).
+
+---
+
+### P14. Barra de Vida
+
+**Category**: Data Display
+**Used In**: Arena
+
+**Description**: Barra de Vida da criatura e de cada inimigo, sempre visível em luta.
+
+**Specification**:
+- Barra e valor "atual/máx" em 12 px; o valor numérico garante que a cor não seja o único sinal.
+- A barra encolhe no mesmo quadro do golpe. Em 0, a barra esvazia e a figura cai.
+
+**When to Use**: toda unidade em luta.
+**When NOT to Use**: n/a.
+
+---
+
+### P15. Resultado de luta
+
+**Category**: Data Display
+**Used In**: Arena (estado Resolvida)
+
+**Description**: Tela de resumo ao fim da luta.
+
+**Specification**:
+- Ícone e texto "VITÓRIA" ou "DERROTA"; linhas de abates, retorno, ponto de melhoria, drops e, na 5ª rodada vencida, blueprint.
+- Botão grande Coletar na barra de ações; espera o jogador (nada confirma sozinho); o 2º toque seguido é ignorado.
+
+**When to Use**: fim de toda luta.
+**When NOT to Use**: n/a.
+
+---
+
 ## Gaps & Patterns Needed
 
 [To be designed]
@@ -245,4 +327,5 @@ Demo web de Necromancia Corporativa, jogável no navegador do celular em paisage
 
 - Quantas linhas de lista cabem em ~340 px de altura visível (P5/P6): o spike confirma em aparelho.
 - Regra de pausa por orientação quando o minigame (P9) está rodando: reinicia ou retoma de onde parou?
+- Alvo mínimo de 40 lógicos mede ~38 CSS px a 340 px de altura (abaixo dos 44 recomendados): subir o mínimo para 44 lógicos? O spike mede.
 - Som: só toca depois do primeiro toque. Definir o gesto de "iniciar" e o aviso de som (P4 ou tela de título).
