@@ -317,9 +317,78 @@ Demo web de Necromancia Corporativa, jogável no navegador do celular em paisage
 
 ---
 
+## Animation Standards
+
+Valores provisórios, ajustáveis no `config.js`; os da tabela vêm das specs.
+
+| Evento | Duração | Regra |
+|---|---|---|
+| Troca de tela ou aba | 0 | Instantânea, sem animação de janela |
+| Realce de toque ou clique | 1 quadro | No mesmo quadro do `pointerdown` |
+| Recusa (tremor + texto) | ~200 ms | O texto do motivo é o sinal; o tremor é extra |
+| Compra aceita (item pisca) | ~150 ms | Estoque e verba mudam no mesmo quadro |
+| Encaixe de peça | 1 quadro | A peça "trava" e a criatura se redesenha |
+| Planta confirmada ("assenta") | ~100 ms | n/a |
+| "Confirmar?" (2º toque) | 2 s | O botão volta ao normal sozinho |
+| Pulso (luz de verba, e-mail novo) | ~1 Hz | Fixo com movimento reduzido |
+| Brilho de golpe / número flutuante | 0,15 s / 0,9 s | Os números têm prefixo (▲ ▼ − +) |
+| Abate | ~300 ms | n/a |
+| Resultado do minigame (texto) | ~600 ms | n/a |
+| Turno da Arena | 0,6 s (1x), 0,3 s (2x), 0,15 s (4x) | n/a |
+
+Regras gerais: nenhuma animação bloqueia a entrada; nada obrigatório depende de animação; com `prefers-reduced-motion` desligam tremor, brilho e pulso (o destaque fica fixo e o texto permanece).
+
+---
+
+## Sound Standards
+
+Nenhum arquivo de áudio está definido; o áudio é a definir com o `audio-director`. Estas são as regras do padrão:
+
+| Categoria | Quando | Regra |
+|---|---|---|
+| Clique de UI | todo toque ou clique em controle | Toca no mesmo quadro do realce |
+| Confirmação | compra, equipar, fabricar, montar, reanimar | Tom curto e agudo |
+| Recusa | ação recusada | Tom grave; o texto do motivo continua sendo o sinal |
+| E-mail novo | chega mensagem | Aviso curto |
+| Encaixe | peça no encaixe | Estalo curto |
+| Golpe, abate, vitória, derrota | Arena | Um som por tipo de golpe; abate, vitória e derrota distintos |
+| Rádio Coach | fim da luta | Voz; opcional |
+
+Regras gerais: nenhum som antes do primeiro toque (restrição do navegador; a tela inicial do gap 1 cuida disso); o mudo (gap 3) fica sempre alcançável e persiste na sessão; **som nunca é o único sinal** de nada (texto e ícone sempre acompanham); no máximo 8 sons simultâneos *(provisório)*; sem música obrigatória na demo.
+
+---
+
 ## Gaps & Patterns Needed
 
-[To be designed]
+**Controles padrão do checklist:**
+
+| Controle | Estado na demo |
+|---|---|
+| Botão (ação, voltar, desabilitado) | Usado: P2, P5, P7 |
+| Lista | Usado: P6 |
+| Grade | Usado: Planta (P11) |
+| Modal e diálogo | Usado: P13 |
+| Barra de abas | Usado: P12 |
+| Barra de progresso | Gap: a barra de Vida existe (P14); falta a de carregamento (gap 9) |
+| Toast (aviso curto) | Gap 4 |
+| Toggle | Gap 3 (mudo) |
+| Dropdown, slider, campo de texto | Não usados: sem opções numéricas nem texto livre; o formulário de feedback é externo |
+| Tooltip | Não usado: sem hover (P2) |
+| Rolagem por arrastar | Não usada: a lista pagina com ▲/▼ (P6), para não brigar com o toque |
+
+**Padrões que faltam:**
+
+| # | Gap | Quem precisa | Prioridade |
+|---|---|---|---|
+| 1 | Tela inicial: toque para começar (libera o som), aviso de privacidade/LGPD e botão de tela cheia | Demo web (P4, pergunta do som) | Alta |
+| 2 | Botão "Pré-wishlist" e fluxo do formulário externo com consentimento | Brief (meta comercial) | Alta |
+| 3 | Toggle de som/mudo, sempre alcançável | Regra de polimento dos protótipos | Alta |
+| 4 | Toast/recado (recado da Empresa, "Cota cumprida", comunicado do RH) | HUD, terminal, Arena | Média |
+| 5 | Balanço de fim de dia | Terminal (existe no protótipo, sem spec) | Média |
+| 6 | HUD do pátio (verba, placar, metas) | Terminal, Arena | Média (`/ux-design hud`) |
+| 7 | Depósito / vista do estoque | Terminal OQ 11 | Média |
+| 8 | Cartão de inimigo (dossiê) como padrão próprio: hoje vive dentro de P8 e se repete em 3 telas | Relatório, Arena, Ressurreição | Baixa |
+| 9 | Barra de carregamento do boot web | Spike | Baixa |
 
 ---
 
@@ -328,4 +397,4 @@ Demo web de Necromancia Corporativa, jogável no navegador do celular em paisage
 - Quantas linhas de lista cabem em ~340 px de altura visível (P5/P6): o spike confirma em aparelho.
 - Regra de pausa por orientação quando o minigame (P9) está rodando: reinicia ou retoma de onde parou?
 - Alvo mínimo de 40 lógicos mede ~38 CSS px a 340 px de altura (abaixo dos 44 recomendados): subir o mínimo para 44 lógicos? O spike mede.
-- Som: só toca depois do primeiro toque. Definir o gesto de "iniciar" e o aviso de som (P4 ou tela de título).
+- Som: só toca depois do primeiro toque; o gesto de "iniciar" e o aviso de som viram o gap 1 (tela inicial).
