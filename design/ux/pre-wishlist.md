@@ -45,7 +45,7 @@ Convida quem gostou do jogo a entrar na lista de interesse do jogo completo (PC 
 |---|---|---|
 | Toque ou clique no botão | Formulário externo, em aba nova | abre no próprio toque; o jogo continua na aba original |
 | Continuar (botão do Balanço ou dos Resultados) | Próximo dia ou Resultados | sempre disponível; o botão de pré-wishlist nunca bloqueia |
-| Link de fallback | Formulário externo | só se a aba não abriu |
+| Copiar link ou Abrir (fallback) | Formulário externo, ou cópia do link | só depois do primeiro clique |
 
 ---
 
@@ -69,8 +69,8 @@ NO BALANÇO (esboço; o Balanço ganha spec própria)
 │ ┌ faixa de pré-wishlist (96 px) ────────────────────────────┐ │
 │ [Continuar]                                                    │ barra de ações
 
-SE A ABA NÃO ABRIR (fallback, no lugar do botão)
-│ Não abriu? Toque no link ou copie:  [Copiar link]  [Abrir]    │
+DEPOIS DO CLIQUE (linha de ação; o link de detalhes sai)
+│ [ Abrir o formulário de novo ]  [Copiar link]  [Abrir]       │ 40 px
 ```
 
 ### Layout Zones
@@ -78,7 +78,7 @@ SE A ABA NÃO ABRIR (fallback, no lugar do botão)
 - **Faixa (624×96 px):** ancorada no fim do conteúdo, logo acima da barra de ações. Deixa **184 px** para o conteúdo do Balanço (restrição para a spec dele).
 - **Título e texto (12 px):** pergunta de uma linha e explicação em duas linhas, até 60 caracteres por linha (P3).
 - **Linha de ação (40 px):** o botão (280 px) à esquerda e o link "Como usamos seu e-mail" (40 px de altura) à direita, separados por 8 px ou mais.
-- **Fallback:** aparece no lugar do botão só se o navegador bloquear a aba. Dois controles de 40 px: "Copiar link" e "Abrir".
+- **Fallback:** aparece depois do primeiro clique, na própria linha de ação, ao lado de "Abrir o formulário de novo" (280 px + 8 + cerca de 100 + 8 + cerca de 60, cabe em 624). O link "Como usamos seu e-mail" sai da faixa nesse estado (o texto de detalhes continua na tela inicial e na faixa antes do clique). A faixa continua com 96 px.
 - **Peso visual:** o botão é secundário em relação ao Continuar (contorno, sem preenchimento forte), para não parecer propaganda; fica sempre visível, sem rolagem.
 - **Decisões:** o texto da faixa é rascunho (o consentimento final é o do formulário); o link de detalhes reaproveita o modal informativo da tela inicial.
 
@@ -89,7 +89,7 @@ SE A ABA NÃO ABRIR (fallback, no lugar do botão)
 | Botão "Quero saber do jogo" | P2 | 280×40; abre no próprio toque |
 | Link "Como usamos seu e-mail" | P2, P13 | Abre o mesmo modal informativo da tela inicial |
 | Texto de apresentação | P3 | 12 px, 2 linhas |
-| Fallback (Copiar link, Abrir) | P2, P7 | Só se a aba foi bloqueada |
+| Fallback (Copiar link, Abrir) | P2 | Visível depois do primeiro clique, sem detectar bloqueio |
 
 ### Information Hierarchy
 
@@ -105,9 +105,9 @@ SE A ABA NÃO ABRIR (fallback, no lugar do botão)
 | Estado | Comportamento |
 |---|---|
 | Padrão | Faixa completa (96 px) com botão e link de detalhes. O botão é habilitado. |
-| Depois do clique | O botão vira "Abrir o formulário de novo"; o texto troca para "Abrimos o formulário em outra aba. Quando terminar, volte aqui."; o fallback pequeno ("Não abriu? Copiar link") fica visível pelo resto da sessão, sem precisar detectar o bloqueio. |
-| Já clicou, nos balanços seguintes | A faixa recolhe para uma linha de 40 px: "Pré-wishlist: formulário já aberto · [Abrir de novo]". Libera 56 px para o Balanço e evita insistir. Nos Resultados volta à faixa completa. |
-| Aba bloqueada pelo navegador | O fallback já está visível: "Copiar link" (copia para a área de transferência) e "Abrir" (tenta de novo). |
+| Depois do clique | O botão vira "Abrir o formulário de novo"; o texto troca para "Abrimos o formulário em outra aba. Quando terminar, volte aqui."; a linha de ação vira "[Abrir o formulário de novo] [Copiar link] [Abrir]" (o link de detalhes sai) pelo resto da sessão, sem precisar detectar o bloqueio. |
+| Já clicou, nos balanços seguintes | A faixa recolhe para uma linha de 40 px: "Lista de interesse: formulário já aberto · [Abrir de novo]". Libera 56 px para o Balanço e evita insistir. Nos Resultados volta à faixa completa. |
+| Aba bloqueada pelo navegador | O fallback já está na linha de ação: "Copiar link" (copia para a área de transferência) e "Abrir" (tenta de novo). |
 | Cópia indisponível | "Copiar link" mostra a URL em texto (12 px, truncada com "…") e a nota "copie manualmente". |
 | Cópia feita | O botão mostra "Link copiado" por 2 s. |
 | URL do formulário não configurada | A faixa não aparece (ausência tratada como nula, sem erro visível); o build de desenvolvimento registra o aviso. |
@@ -123,7 +123,7 @@ SE A ABA NÃO ABRIR (fallback, no lugar do botão)
 
 ## Interaction Map
 
-Convenção: ação no `pointerdown` (P2). **O botão abre a aba no próprio toque** (o navegador só permite aba nova se vier direto de um gesto) e não pede confirmação, porque abrir um formulário é reversível.
+Convenção: ação no `pointerdown` (P2), exceto abrir a aba: em toque o botão, "Abrir o formulário de novo" e "Abrir" agem no `pointerup` (ou `click`), porque o navegador só permite aba nova dentro de um gesto de ativação e o `pointerdown` de toque não conta (exceção do P2). **O botão abre a aba no próprio gesto** (o navegador só permite aba nova se vier direto de um gesto) e não pede confirmação, porque abrir um formulário é reversível.
 
 | Componente | Toque / Mouse | Teclado | Efeito | Feedback |
 |---|---|---|---|---|
@@ -134,7 +134,7 @@ Convenção: ação no `pointerdown` (P2). **O botão abre a aba no próprio toq
 | Abrir (fallback) | Tenta abrir de novo | Enter (com foco) | Idem ao botão | n/a |
 | Fechar (no modal) | Fecha | Esc ou Enter | Volta ao Balanço ou Resultados | n/a |
 
-**Ordem de foco (Tab):** conteúdo da tela hospedeira, depois "Quero saber do jogo", "Como usamos seu e-mail", o fallback (se visível) e, por último, o Continuar da tela hospedeira.
+**Ordem de foco (Tab):** conteúdo da tela hospedeira, depois "Quero saber do jogo" (ou "Abrir o formulário de novo"), "Como usamos seu e-mail" (só antes do clique), "Copiar link" e "Abrir" (só depois) e, por último, o Continuar da tela hospedeira.
 
 **Pontos de atenção:** o recolhimento em 40 px depois do clique é proposta de UX (evita insistir a cada dia); os parâmetros de origem só vão com a telemetria ligada, para não contar o clique de quem optou por não enviar dados; sem parâmetros, a origem pode ser medida do lado do formulário (por exemplo, um campo oculto), o que fica fora desta spec.
 
@@ -237,9 +237,9 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que o co
 1. **GIVEN** o Balanço do Dia 1 (ou posterior) ou os Resultados, **WHEN** a tela abre, **THEN** a faixa de pré-wishlist aparece acima do Continuar, com o título, o texto de 2 linhas, o botão "QUERO SABER DO JOGO" e o link "Como usamos seu e-mail".
 2. **GIVEN** qualquer momento antes do fim do Dia 1, **WHEN** o jogador está no jogo, **THEN** a faixa não aparece em nenhuma tela.
 3. **GIVEN** a faixa visível, **WHEN** o jogador toca ou clica no botão, **THEN** uma aba nova abre o formulário no mesmo toque, sem bloqueio do navegador, e o jogo continua na aba original.
-4. **GIVEN** o clique feito, **WHEN** a faixa se atualiza, **THEN** o botão vira "Abrir o formulário de novo", o texto confirma que o formulário abriu em outra aba e o fallback "Não abriu? Copiar link" fica visível.
-5. **GIVEN** a telemetria ligada, **WHEN** o jogador clica, **THEN** o link leva os parâmetros de origem e o evento `wishlist_clicked` é enviado; **GIVEN** a telemetria desligada, **THEN** o link vai sem parâmetros e nenhum evento sai.
-6. **GIVEN** o navegador bloqueando a aba, **WHEN** o jogador toca "Abrir" ou "Copiar link", **THEN** o formulário abre ou o link é copiado com o aviso "Link copiado" por 2 s.
+4. **GIVEN** o clique feito, **WHEN** a faixa se atualiza, **THEN** o botão vira "Abrir o formulário de novo", o texto confirma que o formulário abriu em outra aba, a linha de ação mostra "Copiar link" e "Abrir" ao lado e o link "Como usamos seu e-mail" some.
+5. **GIVEN** a telemetria ligada, **WHEN** o jogador clica, **THEN** o link leva `src=demo` e `from=balanco_d1` a `balanco_d5` (ou `from=resultados`) e o evento `wishlist_clicked` é enviado; **GIVEN** a telemetria desligada, **THEN** o link vai sem parâmetros e nenhum evento sai.
+6. **GIVEN** o clique feito e o navegador bloqueando a aba, **WHEN** o jogador toca "Abrir" ou "Copiar link", **THEN** o formulário abre ou o link é copiado com o aviso "Link copiado" por 2 s.
 7. **GIVEN** a cópia indisponível, **WHEN** o jogador toca "Copiar link", **THEN** a URL aparece em texto com a nota "copie manualmente".
 8. **GIVEN** que o jogador já clicou num dia anterior, **WHEN** abre um Balanço seguinte, **THEN** a faixa aparece recolhida numa linha de 40 px, com "Abrir de novo"; nos Resultados volta à faixa completa.
 9. **GIVEN** a URL do formulário não configurada, **WHEN** o Balanço abre, **THEN** a faixa não aparece e nenhuma mensagem de erro é mostrada ao jogador.
@@ -261,9 +261,10 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que o co
 |---|---|---|---|
 | 1 | Qual é a URL do formulário externo, e qual ferramenta o hospeda? Define parâmetros de origem e o campo oculto | Brief | Antes de publicar |
 | 2 | O texto da faixa e do modal de detalhes precisa de revisão jurídica (LGPD); o aceite final é o do formulário | Brief + jurídico | Antes de publicar |
-| 3 | A abertura da aba pelo `OS.shell_open` do Godot funciona no toque, no iPhone Safari e no Android Chrome? | Spike | Spike em aparelho |
+| 3 | A abertura da aba pelo `OS.shell_open` do Godot, disparada no `pointerup`, funciona no toque, no iPhone Safari e no Android Chrome? Confirmar também que o `pointerdown` de toque seria bloqueado | Spike | Spike em aparelho |
 | 4 | A taxa "10% de quem termina o Dia 1" só vale para quem deixou a telemetria ligada: registrar no brief | Brief | Antes do teste com jogadores |
 | 5 | Recolher a faixa depois do clique (proposta de UX): manter ou mostrar a faixa completa todo dia? | UX | Teste com jogadores |
 | 6 | Reserva de 96 px no Balanço e nos Resultados: essas telas ainda não têm spec | UX | Quando o Balanço ganhar spec |
 | 7 | Nível de acessibilidade do projeto (`/ux-design accessibility`) | UX | Pré-produção |
 | 8 | Telemetria: lista final de eventos e campo oculto de origem no formulário | Analytics + brief | Spike |
+| 9 | O navegador do celular pode descartar a aba do jogo em segundo plano; sem save, o jogador volta ao Dia 1. Testar no spike; alternativa: abrir o formulário na mesma aba com aviso | Spike + UX | Spike em aparelho |

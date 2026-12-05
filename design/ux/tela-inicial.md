@@ -77,7 +77,7 @@ TELA INICIAL (640×360)
 - **Topo direito (8 a 48 px):** Tela cheia (só onde `requestFullscreen` existe; no iPhone Safari não aparece) e Som (mudo). Ambos 40×40, separados por 4 px, com ícone + texto curto ("Som: ligado").
 - **Identidade (56 a 210 px):** marca (diamante da Empresa), título em 20 px, a frase em 12 px, e o goblin com a criatura em pixel art (reaproveita a arte do protótipo).
 - **Ação (220 a 260 px):** botão "TOQUE PARA COMEÇAR" (40 px de altura, 240 px de largura). Em desktop o rótulo muda para "CLIQUE OU ENTER PARA COMEÇAR".
-- **Privacidade (272 a 344 px):** aviso curto, link da política (alvo de 40 px de altura) e a caixa "Enviar dados de uso", ligada por padrão.
+- **Privacidade (264 a 344 px):** aviso curto (y 272–300), link da política à direita (x ≥ 400, y 264–304, 4 px abaixo do Começar) e a caixa "Enviar dados de uso" à esquerda (x ≤ 320, y 304–344), ligada por padrão. Link e caixa não se sobrepõem.
 - **Dica de teclado (8 px):** só no desktop (ponteiro fino); some em toque.
 - **Decisões:** o aviso de privacidade é um rascunho de texto, e a versão final precisa de revisão jurídica; o botão Começar libera o áudio e **não** entra em tela cheia (só o botão Tela cheia faz isso, sem forçar, como no P4).
 
@@ -124,7 +124,7 @@ TELA INICIAL (640×360)
 
 ## Interaction Map
 
-Convenção: ação no `pointerdown` (P2). **Só o botão Começar inicia o jogo.** Tocar numa área vazia não faz nada, para o jogador mexer nos toggles e ler o aviso sem começar por engano (no protótipo atual qualquer clique iniciava).
+Convenção: ação no `pointerdown` (P2), exceto liberar o áudio, a tela cheia e o Começar em toque, que agem no `pointerup` (exceção do P2: o navegador só aceita esses gestos aí). **Só o botão Começar inicia o jogo.** Tocar numa área vazia não faz nada, para o jogador mexer nos toggles e ler o aviso sem começar por engano (no protótipo atual qualquer clique iniciava).
 
 | Componente | Toque / Mouse | Teclado | Efeito | Feedback |
 |---|---|---|---|---|
@@ -165,9 +165,11 @@ Regra: nenhum dado do jogador é guardado além da sessão. As escolhas ficam em
 
 Telemetria da demo (snake_case, passado). Só sai se "Enviar dados de uso" estiver ligado.
 
+**Eventos antes do Começar** (`sound_toggled`, `fullscreen_toggled`, `privacy_opened`): ficam em memória e só são enviados no Começar, se a caixa estiver ligada nesse momento; se estiver desmarcada, são descartados.
+
 | Evento | Quando | Dados |
 |---|---|---|
-| `demo_started` | Começar | tipo de entrada (toque, mouse, teclado), tipo de ponteiro, orientação, som ligado ou mudo |
+| `demo_started` | Começar (só a 1ª vez da sessão; recomeços não repetem) | tipo de entrada (toque, mouse, teclado), tipo de ponteiro, orientação, som ligado ou mudo |
 | `fullscreen_toggled` | Tela cheia | ligado ou desligado |
 | `sound_toggled` | Som alterna | ligado ou mudo |
 | `privacy_opened` | abre a política | n/a |
@@ -253,6 +255,8 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que a te
 15. **GIVEN** `prefers-reduced-motion`, **WHEN** a tela está em repouso, **THEN** o botão Começar não pulsa.
 16. **GIVEN** a tela de Resultados, **WHEN** o jogador volta à tela inicial, **THEN** as escolhas de som e dados da sessão continuam como estavam.
 
+17. **GIVEN** a caixa "Enviar dados" ligada, **WHEN** o jogador alterna o som, desmarca a caixa e começa, **THEN** nenhum evento da sessão é enviado, inclusive o do som.
+
 **Evidência (UI, BLOCKING):** screenshots retidos em `production/qa/evidence/` da tela em paisagem (desktop e celular, com e sem tela cheia disponível), com o modal da política aberto e em retrato com o aviso.
 
 ---
@@ -262,7 +266,7 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que a te
 | # | Pergunta | Dono | Resolver até |
 |---|---|---|---|
 | 1 | As escolhas de som e dados ficam só em memória (perdem ao recarregar). Guardar no navegador exige base legal? Decidir com a revisão jurídica | Brief + jurídico | Antes de publicar |
-| 2 | Texto final do aviso de privacidade e do modal da política (LGPD, dados anônimos, sem nome nem e-mail) | Brief + jurídico | Antes de publicar |
+| 2 | Texto final do aviso de privacidade e do modal da política (LGPD, dados anônimos, sem nome nem e-mail); o jurídico valida também o padrão "Enviar dados" ligado (opt-out) | Brief + jurídico | Antes de publicar |
 | 3 | Só o botão Começar inicia o jogo (no protótipo qualquer clique iniciava): confirmar no teste com jogadores | UX | Spike |
 | 4 | O jogador toca na tela toda esperando iniciar? Medir quantos tocam fora do botão | UX + analytics | Spike |
 | 5 | ~~Padrão P16 (Toggle) a registrar~~ Resolvida: P16 registrado na biblioteca | UX | Resolvida |

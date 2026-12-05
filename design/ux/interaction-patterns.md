@@ -67,6 +67,7 @@ Demo web de Necromancia Corporativa, jogável no navegador do celular em paisage
 - Área sensível mínima 40×40 lógicos, expandida em volta do desenho (ex.: botão de 24 px).
 - Espaçamento mínimo de 4 px lógicos entre áreas; sem sobreposição.
 - Ação no `pointerdown`; realce imediato (1 quadro) e som de clique.
+- **Exceção, ações que o navegador só permite depois de um gesto** (liberar o áudio, tela cheia, abrir aba nova): em toque agem no `pointerup` (ou `click`), porque o `pointerdown` de toque não conta como gesto de ativação; com mouse e teclado agem direto. A confirmar em aparelho no spike.
 - CSS `touch-action: none` e `user-select: none` no canvas: sem zoom por duplo toque nem rolagem da página.
 - Sem hover: dicas e descrições aparecem em toque curto (selecionar) ou em painel fixo.
 - Ação destrutiva ou cara (comprar, descartar): só quando o evento é de toque (`pointerType == "touch"`), segundo toque no mesmo botão, que vira "Confirmar?" por 2 s. Com mouse ou teclado a ação é direta (decisão do terminal: o jogo não pode ser lento no desktop).
@@ -281,7 +282,9 @@ Demo web de Necromancia Corporativa, jogável no navegador do celular em paisage
 - Dois botões de 40 px: Voltar (esquerda) e Confirmar (direita), separados por 8 px ou mais.
 - Esc é Voltar; Enter confirma (como no GDD); foco inicial em Confirmar. Tocar fora do modal não faz nada.
 
-**When to Use**: ação irreversível que fecha o dia.
+- **Variante informativa** (política de privacidade, detalhes de e-mail): só texto e um botão Fechar de 40 px; Esc ou Enter fecham; tocar fora não faz nada; o fundo fica como estava.
+
+**When to Use**: ação irreversível que fecha o dia; a variante informativa, para texto que o jogador só lê.
 **When NOT to Use**: ações comuns (usar o 2º toque do P2).
 
 ---
@@ -400,8 +403,8 @@ Regras gerais: nenhum som antes do primeiro toque (restrição do navegador; a t
 
 | # | Gap | Quem precisa | Prioridade |
 |---|---|---|---|
-| 1 | Tela inicial: toque para começar (libera o som), aviso de privacidade/LGPD e botão de tela cheia | Demo web (P4, pergunta do som) | Alta |
-| 2 | Botão "Pré-wishlist" e fluxo do formulário externo com consentimento | Brief (meta comercial) | Alta |
+| 1 | ~~Tela inicial: toque para começar, aviso de privacidade/LGPD e tela cheia~~ Resolvido: `design/ux/tela-inicial.md` | Demo web (P4, pergunta do som) | Resolvido |
+| 2 | ~~Botão "Pré-wishlist" e fluxo do formulário externo~~ Resolvido: `design/ux/pre-wishlist.md` | Brief (meta comercial) | Resolvido |
 | 3 | Mudo sempre alcançável nas telas de jogo (o padrão P16 existe; falta posicioná-lo na HUD e no pátio) | Regra de polimento dos protótipos | Média (`/ux-design hud`) |
 | 4 | Toast/recado (recado da Empresa, "Cota cumprida", comunicado do RH) | HUD, terminal, Arena | Média |
 | 5 | Balanço de fim de dia | Terminal (existe no protótipo, sem spec) | Média |
