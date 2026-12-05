@@ -1,0 +1,26 @@
+; Engine configuration file. Written by /setup-engine; edit in the Godot editor or by hand.
+; run/main_scene is left unset on purpose: there is no scene yet. /dev-story or the user
+; sets it once a first scene exists.
+; The [display] and texture-filter keys below were written from the brief (640x360 pixel art,
+; integer scale) and NOT checked against a Godot 4.7 editor: no godot binary was found when
+; this file was created. Open the project once in 4.7.2 and confirm they were kept.
+
+config_version=5
+
+[application]
+
+config/name="Necromancia Corporativa"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=640
+window/size/viewport_height=360
+window/stretch/mode="canvas_items"
+window/stretch/scale_mode="integer"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0
