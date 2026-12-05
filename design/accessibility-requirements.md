@@ -41,7 +41,7 @@
 | Ajuste de tamanho de texto e de interface | Standard | n/a | Fora da demo | Só a escala pela janela (P1). |
 | Alto contraste | Comprehensive | n/a | Fora da demo | |
 | Brilho e gama | Basic | n/a | Fora da demo | Na web o brilho é do aparelho. |
-| Legendas | Basic | Rádio Coach | Pendente | O brief prevê a legenda do coach; ver Auditory. Sons de efeito sem informação exclusiva. |
+| Legendas | Basic | Rádio Coach | Especificado | Legenda do coach no pátio (`hud.md`) e na Arena, estado Resolvida (`arena.md`); ver Auditory. Sons de efeito sem informação exclusiva. |
 
 ### Fotossensibilidade (pendente)
 
@@ -91,15 +91,15 @@ O OQ 2 do terminal (travar o clique duplo, por exemplo 150 ms) continua aberto.
 |---|---|---|---|---|
 | Pausa em qualquer estado | Basic | Todos os estados | Especificado, com exceção | A Arena pausa a qualquer momento (botão e Espaço) e pausa sozinha em retrato ou com a aba em segundo plano. Terminal, Pátio e estações não têm tempo correndo, então não precisam de pausa. Exceção: o minigame (até 3 s) não tem pausa; ao voltar de retrato ou aba ele reinicia, e Pular está sempre visível e dá "normal" sem perda. |
 | Sem pressão de tempo | Extra | Terminal e estações | Especificado | O terminal não consome tempo do expediente, e o jogador decide no próprio ritmo. A luta é determinística e não depende de reflexo: uma poção lançada em qualquer momento do turno entra no início do próximo. |
-| Tempo para ler | Extra | Avisos e confirmações | Parcial | Confirmação "Confirmar?": 5 s. Avisos puramente informativos de 2 s ("Tela cheia indisponível", "Link copiado") não carregam decisão. Pendências: o toast (recados da Empresa, "Cota cumprida") ainda não tem spec e precisa de pelo menos 5 s ou fechar por toque; confirmar que o resultado do minigame (~600 ms) fica também em texto fixo na tela da estação. |
+| Tempo para ler | Extra | Avisos e confirmações | Parcial | Confirmação "Confirmar?": 5 s. Avisos puramente informativos de 2 s ("Tela cheia indisponível", "Link copiado") não carregam decisão. Os recados da Empresa duram pelo menos 6 s, o RH 8 s, e "Cota cumprida" fica até o jogador abrir o terminal (`hud.md`). Pendência: confirmar que o resultado do minigame (~600 ms) fica também em texto fixo na tela da estação. |
 | Motivo de recusa por escrito | Extra | Botões desabilitados | Especificado | Todo botão desabilitado mostra o motivo em texto (P7), por exemplo "pausada" ou "limite de lançamentos". |
-| Objetivo sempre à vista | Standard | HUD e Balanço | Pendente | Cota de produção, verba e rodada aparecem na barra de estado (P5). O HUD do pátio ainda não tem spec (gap 6). |
+| Objetivo sempre à vista | Standard | HUD e Balanço | Especificado | Cota, meta, verba e rodada ficam na faixa de cima da HUD do pátio e na barra de estado (P5) nas outras telas (`hud.md`). |
 | Ajuda recuperável (tutorial persistente) | Standard | Todo o jogo | Pendente | Nenhum spec define tutorial ou ajuda. Se a demo tiver dicas na primeira visita, precisam poder ser lidas de novo. |
 | Opções de dificuldade | Standard | n/a | Fora da demo | A dificuldade é fixa pelo `config.js`. Mitigação: velocidade 1x e Pular na Arena. |
 | Carga cognitiva por sistema | Comprehensive | n/a | Fora da demo | Revisar a Planta e a Arena (muitos controles) na pré-produção. |
 | Ajudas de navegação | Standard | n/a | Não se aplica | O Pátio é de toque direto e o Voltar está sempre na barra de status (P5). |
 
-**Pendências para os specs:** toast com tempo mínimo de 5 s (gap 4), HUD com a cota à vista (gap 6) e, se houver tutorial, uma forma de relê-lo.
+**Pendências para os specs:** se houver tutorial, uma forma de relê-lo. O toast com pelo menos 5 s (gap 4) e a HUD com a cota à vista (gap 6) estão especificados em `hud.md`.
 
 ---
 
@@ -107,13 +107,13 @@ O OQ 2 do terminal (travar o clique duplo, por exemplo 150 ms) continua aberto.
 
 | Recurso | Nível | Escopo | Status | Notas |
 |---|---|---|---|---|
-| Legendas das falas | Basic | Rádio Coach | Pendente | O brief prevê a legenda do coach (frases de abertura, vitória e derrota). Os specs da Arena não a mostram; ela precisa aparecer em texto fixo, não só em toast. A voz é opcional (Sound Standards). |
+| Legendas das falas | Basic | Rádio Coach | Especificado | Abertura do dia: faixa de baixo da HUD do pátio, pelo menos 5 s (`hud.md`). Vitória e derrota: linha "Coach:" da Resolvida, fixa até o Coletar (`arena.md`, AC 24). A voz é opcional (Sound Standards). |
 | Volume independente | Basic | Música, efeitos, voz | Fora da demo | Só há o mudo (P16, na tela inicial). Desvio do Basic, registrado em Known Intentional Limitations. |
 | Som nunca é o único sinal | Basic | Todo o jogo | Especificado | Regra dos Sound Standards: texto e ícone sempre acompanham. Auditoria abaixo. |
 | Legendas de efeitos | Comprehensive | n/a | Fora da demo | Dispensadas porque nenhum efeito carrega informação exclusiva. |
 | Áudio mono, indicador de direção, aparelho auditivo | Comprehensive e Standard | n/a | Não se aplica | Não há áudio espacial nem sons fora da tela; sem música obrigatória; os sons são curtos e o texto repete o estado. |
 
-**Pendência para os specs:** mostrar a legenda do coach na Arena (estado Resolvida) como texto fixo.
+**Legenda do coach:** especificada no pátio e na Arena. Falta só a decisão sobre a voz (OQ 10).
 
 ### Gameplay-Critical SFX Audit
 
@@ -125,7 +125,7 @@ O OQ 2 do terminal (travar o clique duplo, por exemplo 150 ms) continua aberto.
 | Encaixe | peça no lugar | a criatura se redesenha | Não | Especificado |
 | Golpe, abate | resultado de cada turno | números com prefixo (▲ ▼ − +), log de uma linha, barra de Vida | Não | Especificado |
 | Vitória e derrota | fim da luta | ícone e texto "VITÓRIA" ou "DERROTA" | Não | Especificado |
-| Rádio Coach (voz) | dica ou comentário | legenda em texto | Sim | Pendente |
+| Rádio Coach (voz) | dica ou comentário | legenda em texto | Sim | Especificado |
 
 ---
 
@@ -149,16 +149,15 @@ O OQ 2 do terminal (travar o clique duplo, por exemplo 150 ms) continua aberto.
 | Estações: Junção e Ressurreição (`estacoes`, `criatura`) | Eficácia com ícone e texto; encaixe selecionado com contorno | Minigame de toque único (P9) com Pular de 40 px | Minigame cronometrado (3 s), sem pausa, reinicia ao voltar; Pular dá "normal" sem perda | Encaixe e confirmação têm backup visual | Sim, com exceção | Janela de tempo não é ajustável (fora da demo). |
 | Estações: Armamento e Alquimia (`armamento`, `alquimia`) | Eficácia em ícone e texto | Equipar e Fabricar com "Confirmar?" de 5 s; Montar e Reanimar agem no 1º toque | Recusa com motivo em texto | Confirmação e recusa têm backup visual | Sim | |
 | Forja (`forja`) | Sem spec de UX | Sem spec de UX | Sem spec de UX | Sem spec de UX | Não | Candidata a corte; se ficar, precisa de spec de UX com a mesma matriz. |
-| Arena (`arena`, `inimigos`) | Números com prefixo ▲ ▼ − +; barra de Vida com valor numérico; brilho por golpe ainda sem limite a 3 por segundo | Pausa, velocidade e poções de 40 px; Pular separado por 8 px e com "Confirmar?" de 5 s | Pausa a qualquer momento e automática em retrato; luta determinística, sem reflexo | Golpe, abate, vitória e derrota têm backup visual; legenda do coach pendente | Parcial | Pendências: limite de piscadas e legenda do coach. |
+| Arena (`arena`, `inimigos`) | Números com prefixo ▲ ▼ − +; barra de Vida com valor numérico; brilho por golpe ainda sem limite a 3 por segundo | Pausa, velocidade e poções de 40 px; Pular separado por 8 px e com "Confirmar?" de 5 s | Pausa a qualquer momento e automática em retrato; luta determinística, sem reflexo | Golpe, abate, vitória e derrota têm backup visual; legenda do coach na Resolvida | Parcial | Pendência: limite de piscadas. |
 | Criatura e inimigos (`criatura`, `inimigos`) | Aparecem no dossiê, nas estações e na Arena; a eficácia usa ícone e texto | n/a | O cartão de inimigo se repete em 3 telas (gap 8 dos padrões) | n/a | Sim, via as telas que os mostram | Sem tela própria. |
 | Tela inicial | Aviso de privacidade em 12 px; toggles com estado em texto; aviso de fotossensibilidade ainda ausente | Só o botão Começar inicia; ações gated agem no `pointerup` | Sem tempo; a escolha de dados fica à vista | Sem som antes do 1º toque | Parcial | Falta a linha de aviso de fotossensibilidade. |
 | Pré-wishlist | Estado "já aberto" em texto; recolhida em uma linha | Abre a aba no `pointerup`; fallback com "Copiar link" | Texto de uso do e-mail visível antes do clique | n/a | Sim | Aba descartada no celular perde o jogo (OQ 9). |
 
 **Pendências que a matriz torna visíveis:**
 - Forja sem spec de UX.
-- Limite de 3 piscadas por segundo na Arena e legenda do coach.
+- Limite de 3 piscadas por segundo na Arena.
 - Aviso de fotossensibilidade na tela inicial.
-- Toast com tempo mínimo de 5 s e HUD com a cota à vista.
 
 ---
 
@@ -234,8 +233,8 @@ Nenhuma auditoria externa foi feita.
 | 3 | Subir o alvo mínimo de 40 para 44 lógicos, para chegar a ≈ 41 CSS px a 340 px de altura? | UX | Teste com jogadores |
 | 4 | Haverá tutorial ou dicas na primeira visita? Se sim, como relê-los | UX | Antes do spec do Balanço |
 | 5 | A Forja fica na demo? Se ficar, precisa de spec de UX com a mesma matriz | Brief | Antes de cortar |
-| 6 | Mostrar a legenda do Rádio Coach como texto fixo na Arena (estado Resolvida) | UX | Próxima revisão da Arena |
+| 6 | ~~Mostrar a legenda do Rádio Coach como texto fixo na Arena (estado Resolvida)~~ Resolvida: linha "Coach:" e AC 24 em `design/ux/arena.md`; abertura na faixa de baixo de `design/ux/hud.md` | UX | Resolvida |
 | 7 | Limitar o brilho por golpe da Arena a 3 por segundo, independente da velocidade, e medir a 4× | UX + dev | Spike |
 | 8 | ~~Adicionar o aviso de fotossensibilidade à tela inicial~~ Resolvida: aviso e AC 18 em `design/ux/tela-inicial.md` | UX | Resolvida |
-| 9 | Toast com tempo mínimo de 5 s (gap 4) e HUD com a cota à vista (gap 6) | UX | Quando os specs existirem |
+| 9 | ~~Toast com tempo mínimo de 5 s (gap 4) e HUD com a cota à vista (gap 6)~~ Resolvida: fila de recados e faixa de cima em `design/ux/hud.md` | UX | Resolvida |
 | 10 | Voz do Rádio Coach: haverá áudio? Se não, a legenda vira só texto | Áudio + brief | Pré-produção |

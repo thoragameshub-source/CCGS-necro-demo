@@ -78,6 +78,7 @@ RESOLVIDA
 │  Abates: 3/3     Retorno: +65     Ponto de melhoria: +1        │
 │  Drops: Osso ×2 · Couro ×1                                     │
 │  Blueprint: Lâmina Afiada          (só na vitória da 5ª rodada)│
+│  Coach: "Fala do coach em até 2 linhas de 60 caracteres."      │ (só se o coach fala)
 │ [Coletar]                                                      │
 ```
 
@@ -88,6 +89,7 @@ RESOLVIDA
 - **Em luta:** a arena ocupa o conteúdo (280 px): a criatura à esquerda e os inimigos empilhados à direita, cada um com a barra de Vida e o valor numérico sempre visíveis. O log da última ação é uma linha de 12 px logo acima da faixa inferior.
 - **Faixa inferior (40 px, P10):** à esquerda Pausa, 1x, 2x e 4x (40×40, 4 px entre eles); Pular separado por 8 px ou mais; à direita os botões de poção (40×40, com ícone, quantidade e atalho no desktop).
 - **Resolvida:** vitória ou derrota com ícone e texto, abates, retorno, ponto, drops por matéria-prima e, na vitória da 5ª rodada, a linha de blueprint; Coletar na barra de ações.
+- **Legenda do Rádio Coach (Resolvida):** quando o coach fala a vitória ou a derrota, uma linha "Coach:" em 12 px, de até 2 linhas de 60 caracteres, logo acima da barra de ações. É texto fixo (não toast): fica até o Coletar, sem depender de som nem de tempo. Se o coach não fala, a linha não existe e o espaço não é reservado. A abertura do dia e as outras falas ficam na HUD do pátio (`hud.md`).
 - **Números flutuantes** (regra de UI): dourado = dano, verde = eficaz, cinza = fraco, vermelho = revide, sempre com prefixo de texto: **▲** eficaz, **▼** fraco, **−** revide, sem prefixo no dano normal. 12 px, sobem por 0,9 s. "Congelado" e "+25" (Sombra) aparecem como texto.
 - **Decisões de layout:** o Voltar some em luta e em Resolvida; o log de uma linha em 12 px substitui o histórico; os 3 inimigos ficam empilhados para as barras caberem em 12 px; Pular fica separado dos controles de velocidade (P10).
 
@@ -159,6 +161,7 @@ RESOLVIDA
 | Vitória | Ícone ✓ e texto "VITÓRIA"; abates, retorno, +1 ponto de melhoria e drops por matéria-prima; na 5ª rodada, a linha de blueprint. |
 | Derrota | Ícone ✗ e texto "DERROTA"; retorno parcial dos abates, sem ponto; drops dos abates feitos (valem na derrota); sem blueprint. |
 | Pausa e velocidade | Não aparecem. |
+| Legenda do coach | Se o coach fala a vitória ou a derrota, a linha "Coach:" aparece com o resultado e fica até o Coletar. Sem fala, não aparece. |
 | Coletar | Consome a criatura, grava o registro e gera a próxima onda. O 2º toque seguido é ignorado. |
 | 5ª rodada (5/5) coletada | Volta ao pátio com "Cota cumprida". |
 
@@ -289,6 +292,7 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que a Ar
 - **Tempo:** a luta é em tempo real, mas o jogador pode pausar a qualquer momento (poções ficam desabilitadas na pausa), reduzir o ritmo (1x) ou Pular. A luta é determinística, então o resultado depende só do turno em que a poção entra, não de reflexo preciso: uma poção lançada em qualquer momento do turno entra no início do próximo.
 - **Movimento:** `prefers-reduced-motion` desliga brilho e tremor; os números ficam fixos.
 - **Motivos escritos** nos botões desabilitados (P7): "pausada", "limite de lançamentos", "sem criatura pronta".
+- **Legenda do coach:** a fala de vitória ou derrota tem texto fixo na Resolvida, até o Coletar (regra do nível Basic em `design/accessibility-requirements.md`).
 - **Não coberto:** leitor de tela e remapeamento de teclas. Limitação conhecida até o nível de acessibilidade do projeto ser decidido. Pergunta registrada: velocidade abaixo de 1x como opção de acessibilidade.
 
 ---
@@ -296,7 +300,7 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que a Ar
 ## Localization Considerations
 
 - Idioma da demo: pt-BR, textos em arquivo de strings (chave → texto), nunca dentro da tela.
-- Chaves próprias: "sem criatura pronta", "limite de lançamentos", "pausada", "lançada", "Confirmar?", "VITÓRIA", "DERROTA", "Cota cumprida", "congelado".
+- Chaves próprias: "sem criatura pronta", "limite de lançamentos", "pausada", "lançada", "Confirmar?", "VITÓRIA", "DERROTA", "Cota cumprida", "congelado", "Coach:".
 - Nomes de inimigos, runas, poções, matérias-primas e blueprints vêm do catálogo, não da tela.
 - O log "Criatura golpeia Caçador: ▲ 12" é uma string com parâmetros (ator, alvo, prefixo, valor), para a ordem das palavras mudar em outro idioma.
 - Limites de caracteres: tabela do P3, já com 40% de margem para tradução; o que passar trunca com "…" e o texto inteiro aparece no detalhe. O log tem o limite de 60 caracteres (P3).
@@ -330,6 +334,7 @@ Sem `design/accessibility-requirements.md`; esta seção registra só o que a Ar
 21. **GIVEN** qualquer tela da Arena, **WHEN** o jogador toca um controle, **THEN** a resposta visual aparece em até 1 quadro e a nova tela completa em até 100 ms (meta; medida no spike).
 22. **GIVEN** uma tela de 844×340 (barra do navegador visível), **WHEN** qualquer estado da Arena abre, **THEN** nenhum controle fica cortado e todo alvo mede pelo menos 40 lógicos (≈ 37 CSS px; a meta de 44 CSS px vale a partir de 390 px de altura).
 23. **GIVEN** um teclado, **WHEN** o jogador percorre cada tela com Tab ou W/S, **THEN** o foco segue a ordem definida no Interaction Map e nunca fica preso nem sai da tela.
+24. **GIVEN** a Resolvida em que o coach fala a vitória ou a derrota, **WHEN** a tela abre, **THEN** a linha "Coach:" aparece em texto de 12 px, com no máximo 2 linhas de 60 caracteres, e permanece até o Coletar, com o som ligado ou desligado; sem fala, a linha não aparece.
 
 **Evidência (UI, BLOCKING):** um screenshot retido em `production/qa/evidence/` por estado (Aguardando, Em luta com poções, Pausada, Resolvida em vitória e em derrota), em paisagem, mais um de retrato com o aviso.
 
