@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Owned By**: art-director
-> **Last Updated**: 2026-12-05
+> **Last Updated**: 2026-12-06
 > **Art Director Sign-Off (AD-ART-BIBLE)**: SKIPPED 2026-12-05 — solo mode
 
 `/art-bible` writes these nine sections in this order and replaces each
@@ -193,10 +193,25 @@ feel, and any art-direction versus readability conflict and how it was decided.
 
 ## 8. Asset Standards
 
-[To be designed] — file formats, naming convention, texture resolution tiers,
-LOD levels, export settings, and the engine's hard limits (poly budgets per
-asset category, texture memory, material slots). Where an art preference and a
-technical limit disagree, record both and the trade-off chosen.
+> Decisão de resolução de 2026-12-06, baseada na art slice (`prototypes/art-slice-godot/REPORT.md`) e na proposta `criaturas-96x96` do repositório de arte (A4-11: a redução 96→64 perdeu garras e costura). Formatos de arquivo, nomenclatura, limites de motor e variantes de exportação seguem a definir.
+
+**Resolução base: 640×360, com escala inteira.** Escala para 720p (2×), 1080p (3×), 1440p (4×) e 4K (6×). Nenhum sprite, em nenhuma categoria, é exibido em escala não inteira. Isso vale também para reduções: o 0,75 usado na criatura da art slice foi um expediente de protótipo, resolvido pela tela de 96 px abaixo.
+
+**Telas por quadro, por categoria**
+
+| Categoria | Tela | Notas |
+|---|---|---|
+| Criatura montada (peças, corpo montado, animações) | **96×96** | Hero da tela (Seção 3, Hero × suporte). Todas as peças partilham a mesma origem e o mesmo gabarito de silhueta |
+| Goblin (jogador) | 48×48 | Inalterado; corpo de 42 a 44 px |
+| Caçadores e demais inimigos | 48×48; Brutamontes 64×64 | Inalterado; leem como suporte diante da criatura |
+| Estações, cenário, UI e ícones | Tamanhos já aprovados; grade de 24 px | Inalterado |
+| VFX de gatilho e runa no peito | **A decidir** | Hoje 64×64 e 16×16, dimensionados para a criatura de 64 px; revisar para a de 96 px |
+
+**Por que só os monstros.** A criatura é o centro da fantasia de montagem e o que o jogador mais olha; 96 px dá detalhe e animação mais ricos (P2: movimento rico). Goblin e caçadores ficam como suporte. Na arena (placa de 320×280), a criatura a 96 e os inimigos a 48/64 cabem lado a lado com folga; com todos os personagens a 96 px não caberiam. Por isso a resolução base não sobe.
+
+**Proporção resultante.** A criatura passa a ter silhueta de cerca de 90 px de altura (a conversão A4-11 em 96×96 mediu 70×93 px de criatura), contra 42 a 44 do goblin e cerca de 40 a 54 dos inimigos. É maior que na art slice (cerca de 56 px), por escolha: ela é o hero.
+
+**Peças da criatura.** Cada peça é desenhada numa tela de 96×96 com a origem do rig no mesmo ponto, dentro de um **gabarito de silhueta** com zonas fixas por espaço (cabeça, tronco, braços, pernas, costas), para que a montagem não vire bloco (achado da art slice). Os pontos de encaixe (pescoço, ombros, quadril, costas, peito para a runa) acompanham a peça como dado, e o motor posiciona o filho no encaixe do pai.
 
 ## 9. Reference Direction
 
