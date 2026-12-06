@@ -7,8 +7,10 @@ extends Node2D
 ## o estado ativo da arte (fora do escopo da fatia).
 
 const Util := preload("res://scripts/util.gd")
+const CreatureView := preload("res://scripts/creature_view.gd")
 
 signal enter_arena
+signal station_used(id: String)
 
 const SPEED := 110.0
 const WALK_BOX := Rect2(30, 118, 580, 220)
@@ -51,6 +53,8 @@ var _prompt: Label
 var _caption: Label
 var _marker: Sprite2D
 var _caption_end := 0
+var _props: Node2D
+var _disp := {}      # "bench" / "resur" -> CreatureView exibida sobre a estacao
 
 func _ready() -> void:
 	add_child(Util.sprite("bg_patio_vazio_v02"))
@@ -58,6 +62,7 @@ func _ready() -> void:
 	var props := Node2D.new()
 	props.y_sort_enabled = true
 	add_child(props)
+	_props = props
 	for st in STATIONS:
 		var n := Node2D.new()
 		n.position = st.feet
@@ -122,17 +127,55 @@ func _use(st: Dictionary) -> void:
 	if st.id == "arena":
 		enter_arena.emit()
 		return
+	station_used.emit(st.id)
+
+func _station(id: String) -> Dictionary:
+	for st in STATIONS:
+		if st.id == id:
+			return st
+	return {}
+
+## Mostra o estado ativo da arte da estacao por USE_SECS.
+func play_active(id: String) -> void:
+	var st := _station(id)
+	if st.is_empty() or st.active == "":
+		return
 	var sp: Sprite2D = st.sprite
 	sp.texture = Util.tex(st.active)
 	sp.hframes = int(sp.texture.get_width() / st.afw)
 	sp.fps = 8.0
-	_say("%s: SO ANIMACAO (FORA DO ESCOPO)." % st.name)
 	get_tree().create_timer(USE_SECS).timeout.connect(func() -> void:
 		sp.texture = Util.tex(st.tex)
 		sp.hframes = int(sp.texture.get_width() / st.fw)
 		sp.fps = st.fps)
 
-func _say(txt: String) -> void:
+## Corpo montado sobre a bancada (inerte) ou criatura viva sobre a mesa da Ressurreicao.
+func show_body(where: String, cfg: Dictionary, inert: bool) -> void:
+	hide_body(where)
+	var c := CreatureView.new()
+	c.position = Vector2(97, 306) if where == "bench" else Vector2(165, 130)
+	c.scale = Vector2(0.6, 0.6)
+	c.z_index = 1
+	c.build(cfg)
+	c.set_inert(inert)
+	_props.add_child(c)
+	_disp[where] = c
+
+func hide_body(where: String) -> void:
+	if _disp.has(where) and is_instance_valid(_disp[where]):
+		_disp[where].queue_free()
+	_disp.erase(where)
+
+func show_displays(on: bool) -> void:
+	for k in _disp:
+		if is_instance_valid(_disp[k]):
+			_disp[k].visible = on
+
+func clear_displays() -> void:
+	hide_body("bench")
+	hide_body("resur")
+
+func say(txt: String) -> void:
 	_caption.text = txt.to_upper()
 	_caption_end = Time.get_ticks_msec() + int(USE_SECS * 1000.0)
 

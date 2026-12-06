@@ -8,6 +8,11 @@ extends Node2D
 const Util := preload("res://scripts/util.gd")
 const Patio := preload("res://scripts/patio.gd")
 const Arena := preload("res://scripts/arena.gd")
+const ModalParts := preload("res://scripts/modal_parts.gd")
+const ModalRunes := preload("res://scripts/modal_runes.gd")
+const ModalTerminal := preload("res://scripts/modal_terminal.gd")
+
+const DEFAULT_PARTS := {"torso": "torso_remendado", "arms": "arms_harpia", "legs": "legs_golem", "head": "head_cerbero", "spare": "spare_asas_morcego"}
 
 var world: Node2D
 var patio: Node2D
@@ -18,6 +23,11 @@ var _shake_end := 0
 var _shake_len := 1
 var _stops := 0
 var _busy := false
+var ui_layer: CanvasLayer
+var parts: Dictionary = DEFAULT_PARTS.duplicate()
+var body_ready := false
+var rune := ""          # vazio = ainda sem runa
+var modal: Node = null
 
 func _ready() -> void:
 	world = Node2D.new()
@@ -25,6 +35,7 @@ func _ready() -> void:
 	patio = Patio.new()
 	patio.main = self
 	patio.enter_arena.connect(open_arena)
+	patio.station_used.connect(_on_station)
 	world.add_child(patio)
 	var hud := CanvasLayer.new()
 	hud.layer = 5
@@ -36,6 +47,9 @@ func _ready() -> void:
 	hud.add_child(Util.label("DIA 1 - RODADA 1/5", Vector2(118, 10), Color("D8DEE9"), 8))
 	hud.add_child(Util.label("COTA 0/5  META +30", Vector2(118, 22), Color("9AA3B5"), 8))
 	hud.add_child(Util.label("A EMPRESA CONFIA NOS SEUS RESULTADOS.", Vector2(306, 10), Color("D8DEE9"), 8))
+	ui_layer = CanvasLayer.new()
+	ui_layer.layer = 6
+	add_child(ui_layer)
 	var fl := CanvasLayer.new()
 	fl.layer = 10
 	add_child(fl)
@@ -79,8 +93,10 @@ func open_arena() -> void:
 	_busy = true
 	patio.active = false
 	await _fade(1.0)
+	patio.show_displays(false)
 	arena = Arena.new()
 	arena.main = self
+	arena.cfg = _creature_cfg()
 	arena.closed.connect(close_arena)
 	world.add_child(arena)
 	await _fade(0.0)
@@ -91,10 +107,91 @@ func close_arena() -> void:
 		return
 	_busy = true
 	await _fade(1.0)
+	if arena.state == "result":
+		_recolher()
+	else:
+		patio.show_displays(true)
 	arena.queue_free()
 	patio.active = true
 	await _fade(0.0)
 	_busy = false
+
+# ---- estacoes ----
+func _creature_cfg() -> Dictionary:
+	if rune == "":
+		return {}
+	var c := parts.duplicate()
+	c["rune"] = rune
+	return c
+
+## Depois da luta o corpo/criatura e recolhido (GDD: so o estoque persiste).
+func _recolher() -> void:
+	body_ready = false
+	rune = ""
+	patio.clear_displays()
+
+func _open_modal(m: Node) -> void:
+	patio.active = false
+	modal = m
+	ui_layer.add_child(m)
+
+func _close_modal() -> void:
+	if modal:
+		modal.queue_free()
+		modal = null
+	patio.active = true
+
+func _on_station(id: String) -> void:
+	match id:
+		"depot":
+			var m := ModalParts.new()
+			m.start = parts
+			m.closed.connect(func(r: Variant) -> void:
+				_close_modal()
+				if r != null:
+					parts = r
+					body_ready = false
+					rune = ""
+					patio.clear_displays()
+					patio.play_active("depot")
+					patio.say("PECAS SEPARADAS. LEVE-AS A JUNCAO."))
+			_open_modal(m)
+		"bench":
+			patio.play_active("bench")
+			patio.say("JUNCAO: MONTANDO O CORPO...")
+			await get_tree().create_timer(patio.USE_SECS).timeout
+			body_ready = true
+			rune = ""
+			patio.show_body("bench", parts.merged({"rune": "basica"}), true)
+			patio.hide_body("resur")
+			patio.say("CORPO MONTADO. LEVE-O A RESSURREICAO.")
+		"resur":
+			if not body_ready:
+				patio.say("MONTE UM CORPO NA JUNCAO PRIMEIRO.")
+				return
+			var m := ModalRunes.new()
+			m.body_cfg = parts
+			m.closed.connect(func(r: Variant) -> void:
+				_close_modal()
+				if r != null:
+					_reanimar(r))
+			_open_modal(m)
+		"terminal":
+			patio.play_active("terminal")
+			var m := ModalTerminal.new()
+			m.closed.connect(func(_r: Variant) -> void: _close_modal())
+			_open_modal(m)
+
+func _reanimar(r: String) -> void:
+	patio.play_active("resur")
+	patio.say("RESSURREICAO: RUNA %s..." % r.to_upper())
+	patio.hide_body("bench")
+	await get_tree().create_timer(patio.USE_SECS).timeout
+	rune = r
+	body_ready = false
+	patio.show_body("resur", _creature_cfg(), false)
+	shake(2, 0.25)
+	patio.say("CRIATURA PRONTA. VA PARA A ARENA.")
 
 # ---- linha de comando / evidencia ----
 func _arg(name: String, def: String = "") -> String:

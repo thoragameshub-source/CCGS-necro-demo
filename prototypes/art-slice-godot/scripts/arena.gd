@@ -22,6 +22,7 @@ const ENEMIES := [
 ]
 
 var main: Node
+var cfg: Dictionary = {}     # criatura montada nas estacoes; vazio = criatura padrao
 var state: String = "wait"      # wait | fight | result
 var creature: Node2D
 var light: Sprite2D
@@ -46,7 +47,7 @@ func _ready() -> void:
 	add_child(actors)
 	creature = CreatureView.new()
 	creature.position = CR_POS
-	creature.build({"torso": "torso_reforcado", "arms": "arms_golem", "legs": "legs_golem", "head": "head_cerbero", "spare": "spare_asas_morcego", "rune": "fogo"})
+	creature.build(cfg if not cfg.is_empty() else {"torso": "torso_reforcado", "arms": "arms_golem", "legs": "legs_golem", "head": "head_cerbero", "spare": "spare_asas_morcego", "rune": "fogo"})
 	actors.add_child(creature)
 	for i in ENEMIES.size():
 		var e := {"hp": float(ENEMIES[i].hp), "max": float(ENEMIES[i].hp), "alive": true, "data": ENEMIES[i]}

@@ -85,6 +85,17 @@ func _process(_delta: float) -> void:
 	if rune:
 		rune.frame = int(Time.get_ticks_msec() / 125.0) % 2
 
+## Corpo sem runa (inerte): cinza, sem brilho e parado.
+func set_inert(on: bool) -> void:
+	for pivot in body.get_children():
+		var sp := pivot.get_child(0) as Sprite2D
+		sp.modulate = Color(0.5, 0.52, 0.6) if on else Color.WHITE
+	rune.visible = not on
+	if on:
+		player.pause()
+	else:
+		player.play("idle")
+
 func play(anim: String) -> void:
 	player.play(anim)
 	if anim != "idle" and anim != "death":

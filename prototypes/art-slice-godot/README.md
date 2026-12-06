@@ -16,8 +16,17 @@ Capturas: `godot --path . -- --start=patio|arena|fight --cap=1.0,3.0 --out=<past
 
 ## Escopo
 Dentro: criatura por pecas (idle/attack/hurt/death), arena de 1 rodada roteirizada (Cacador, Arqueiro, Brutamontes; gatilhos Fogo, Instavel, Gelo, Sombra; flash, hit-stop, shake, barras com tween, 3 luzes), patio com goblin 4 direcoes e estacoes animadas, HUD de topo, fade entre telas.
-Fora: Alquimia, Forja, Armamento, Terminal, economia, minigames, loja, planta, save, audio, conjuradores, cards da arena.
+Fora: Alquimia, Forja e Armamento (sem sprite), economia/regras das estacoes, minigames, loja, planta, save, audio, conjuradores, cards da arena.
 Desvio do plano: Node2D + AnimationPlayer no lugar de Skeleton2D (pecas rigidas, sem malha).
+
+## Interacao com as estacoes (build 8)
+Ciclo jogavel: **Deposito** (seletor de 5 espacos x 2 pecas, criatura montada em tempo real ao lado) -> **Juncao** (corpo inerte e cinza sobre a bancada) -> **Ressurreicao** (escolha de runa; vira criatura viva sobre a mesa, com shake) -> **Arena** (luta com a criatura montada; volta recolhe corpo/criatura so se a luta aconteceu) . **Terminal** abre o desktop com os 5 apps (conteudo ilustrativo). Arena sem criatura montada usa a criatura padrao. UI com os assets aprovados (paineis, slots, papel de parede, icones de app). Pernas: so uma peca existe (a outra aparece bloqueada). A runa nao muda a luta (os 4 gatilhos seguem como vitrine).
+Testado por entrada injetada (clique, teclas) e screenshots; nao testado com mouse fisico, toque nem Web.
+
+## Pedidos para a arte (levantados no teste humano, 2026-12-06)
+- **Iluminacao do patio:** os feixes por script nao servem; o alvo e o concept do patio iluminado (`A4-29/Concept-patio-vazio-com-luz.jpg`) com oscilacao e atmosfera. Exige camadas de luz autoradas (feixes, poças, brilho de estacao), nao geradas por script.
+- **Resolucao dos personagens:** de 48x48 para perto de 96x96. Achado de escala: a placa da arena (320x280) nao comporta 4 personagens de 96 px lado a lado a 640x360, entao a resolucao base do jogo precisa ser decidida junto.
+- **Montagem de monstros:** decisao de arquitetura no relatorio (montagem modular por encaixes, nao 1 asset por combinacao).
 
 ## Feedback do primeiro teste humano (build 7)
 - **Estacoes nao interativas:** agora clicaveis e usaveis com E ou clique (longe: o goblin anda ate a estacao e usa). Arena abre a luta; Terminal, Ressurreicao, Juncao e Deposito mostram o estado ativo da arte por 2,5 s e a legenda "SO ANIMACAO (FORA DO ESCOPO)". Nenhuma logica de estacao foi implementada.
