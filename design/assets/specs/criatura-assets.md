@@ -1,8 +1,9 @@
 # Asset Specs — System: Criatura
 
 > **Source**: design/gdd/criatura.md (Core Rules 1, 8, 9; Visual/Audio Requirements); referências em Art-ref/referencias (R08, R12, R14, R19)
-> **Art Bible**: design/art/art-bible.md (Seções 1–4; a Seção 8 ainda não existe, então dimensões e quadros são propostas)
+> **Art Bible**: design/art/art-bible.md (Seções 1–4 e 8; a tela de 96×96 vem da Seção 8, decidida em 2026-12-06)
 > **Generated**: 2026-12-05
+> **Revisado**: 2026-12-06 — peças e animações da criatura de 64×64 para 96×96 (art bible §8; art slice `prototypes/art-slice-godot/REPORT.md`). Os assets do build 4 em 64×64 ficam como provisórios até a 2ª atualização de arte.
 > **Status**: 10 assets specced / 0 approved / 0 in production / 0 done
 > **Revisão**: modo solo, art-director e technical-artist pulados; restrições técnicas não validadas.
 
@@ -11,7 +12,10 @@
 - **Formato:** PNG RGBA, fundo transparente, sem anti-aliasing, filtro Nearest, sem mipmaps, escala em números inteiros. Nomes em `snake_case`.
 - **Contorno:** 1 px #282825, o mesmo do goblin.
 - **Orientação:** a criatura olha para leste (arena: criatura à esquerda, inimigos à direita). Uma direção só.
-- **Tela das peças:** 64×64 px, com a **origem do rig no mesmo ponto em todas**, para empilhar sem ajuste.
+- **Tela das peças:** **96×96 px**, com a **origem do rig no mesmo ponto em todas**. Só a criatura montada sobe para 96; goblin (48×48) e inimigos (48×48; Brutamontes 64×64) não mudam. A silhueta montada tem cerca de 90 px de altura (A4-11 em 96×96: 70×93 px).
+- **Gabarito de silhueta:** cada peça é desenhada dentro de zonas fixas por espaço (cabeça, tronco, braços, pernas, costas) para que a montagem não vire bloco; empilhar peças sem deslocamento a 64×64 formou um bloco ilegível na art slice. As zonas ficam num gabarito de 96×96 compartilhado por todas as peças.
+- **Pontos de encaixe:** cada peça acompanha, como dado, seus pontos de encaixe (pescoço, ombros, quadril, costas e peito para a runa); o motor posiciona o filho no encaixe do pai. Formato do dado a definir com a engenharia.
+- **Poses por peça (proposta):** braços em repouso, erguido e golpe; cabeça com boca fechada e aberta, para além da rotação rígida do rig.
 - **Animação:** rig de recortes (peças em pose neutra presas a pivôs, animadas por transformação); quadros desenhados à mão só em ataque e morte.
 - **Forma (§3):** orgânica, quebrada, com emendas e costuras visíveis; volumes empilhados, sem simetria perfeita.
 - **Cor:** base e meio da paleta (#12151C a #7A6358, #6E7781); off-white #D8DEE9 para costuras. Vermelho só em sangue e alerta. O verde é exclusivo do goblin.
@@ -23,7 +27,7 @@
 | Field | Value |
 |-------|-------|
 | Category | Sprite / 2D |
-| Dimensions | 2 arquivos de 64×64 px |
+| Dimensions | 2 arquivos de 96×96 px |
 | Format | PNG RGBA |
 | Naming | `creature_torso_remendado.png`, `creature_torso_reforcado.png` |
 
@@ -36,7 +40,7 @@
 | Field | Value |
 |-------|-------|
 | Category | Sprite / 2D |
-| Dimensions | 2 arquivos de 64×64 px |
+| Dimensions | 2 arquivos de 96×96 px |
 | Format | PNG RGBA |
 | Naming | `creature_arms_harpia.png`, `creature_arms_golem.png` |
 
@@ -48,7 +52,7 @@
 | Field | Value |
 |-------|-------|
 | Category | Sprite / 2D |
-| Dimensions | 2 arquivos de 64×64 px |
+| Dimensions | 2 arquivos de 96×96 px |
 | Format | PNG RGBA |
 | Naming | `creature_legs_lobo.png`, `creature_legs_golem.png` |
 
@@ -60,7 +64,7 @@
 | Field | Value |
 |-------|-------|
 | Category | Sprite / 2D |
-| Dimensions | 2 arquivos de 64×64 px |
+| Dimensions | 2 arquivos de 96×96 px |
 | Format | PNG RGBA |
 | Naming | `creature_head_cerbero.png`, `creature_head_elmo_osso.png` |
 
@@ -72,7 +76,7 @@
 | Field | Value |
 |-------|-------|
 | Category | Sprite / 2D |
-| Dimensions | 2 arquivos de 64×64 px |
+| Dimensions | 2 arquivos de 96×96 px |
 | Format | PNG RGBA |
 | Naming | `creature_spare_asas_morcego.png`, `creature_spare_escamas_basilisco.png` |
 
@@ -84,7 +88,7 @@
 | Field | Value |
 |-------|-------|
 | Category | Sprite / 2D |
-| Dimensions | 64×64 px |
+| Dimensions | 96×96 px |
 | Format | PNG RGBA |
 | Naming | `creature_body_inert.png` |
 
@@ -97,7 +101,7 @@
 | Field | Value |
 |-------|-------|
 | Category | Sprite / 2D |
-| Dimensions | rig + folhas de 64×64 px (ataque 4 quadros, morte 6 quadros) |
+| Dimensions | rig + folhas de 96×96 px (ataque 4 quadros, 384×96; morte 6 quadros, 576×96) |
 | Format | PNG RGBA |
 | Naming | `creature_attack_east.png`, `creature_death_east.png`; parada, dano e vitória pelo rig |
 
@@ -145,8 +149,10 @@
 
 ## Pendências
 
+0. **Runa no peito (ASSET-012, 16×16) e efeitos de gatilho (ASSET-013, 64×64):** dimensionados para a criatura de 64 px; revisar para a de 96 px (art bible §8, "a decidir"). Mantidos como estão até a decisão.
+
 1. ~~Hex de Gelo e Sombra~~ resolvido em 2026-12-05 (art bible §4).
 2. A Instável usa off-white pulsante, e não ciano claro como a §4 prevê; atualizar a §4 ou ajustar aqui.
 3. Laranja do Fogo como exceção ao laranja de forja.
-4. Seção 8 da art bible não escrita.
+4. ~~Seção 8 da art bible não escrita~~ resolvido em 2026-12-06 (resolução e telas por categoria); formatos de arquivo, nomenclatura e limites de motor seguem a definir.
 5. Tipos de runa são provisórios no GDD; se mudarem, runas e ícones mudam.
