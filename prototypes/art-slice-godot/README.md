@@ -19,6 +19,11 @@ Dentro: criatura por pecas (idle/attack/hurt/death), arena de 1 rodada roteiriza
 Fora: Alquimia, Forja, Armamento, Terminal, economia, minigames, loja, planta, save, audio, conjuradores, cards da arena.
 Desvio do plano: Node2D + AnimationPlayer no lugar de Skeleton2D (pecas rigidas, sem malha).
 
+## Feedback do primeiro teste humano (build 7)
+- **Estacoes nao interativas:** agora clicaveis e usaveis com E ou clique (longe: o goblin anda ate a estacao e usa). Arena abre a luta; Terminal, Ressurreicao, Juncao e Deposito mostram o estado ativo da arte por 2,5 s e a legenda "SO ANIMACAO (FORA DO ESCOPO)". Nenhuma logica de estacao foi implementada.
+- **Goblin de re:** os arquivos `east` e `west` da arte estao trocados (east aparece virado para a esquerda). Corrigido por mapeamento em `patio.gd`; conferido andando para os dois lados. Vale corrigir/renomear na origem do pipeline de arte.
+- **Layout do patio:** posicoes seguem `art-necromancia-corporativa/ARTEFATO/concepts/A4-29/concept_v01.png` (Terminal no canto superior esquerdo, Ressurreicao ao lado, Juncao embaixo a esquerda, caixotes a direita, boca da Arena embaixo a direita). Alquimia, Armamento e Forja do concept ficam fora (sem sprite).
+
 ## Achados do build 1 (evidencia em `production/qa/evidence/slice_*.png`)
 - **Criatura = bloco (build 1).** As 5 pecas 64x64 se sobrepoem na mesma area; o cranio cobre torso e bracos e as pernas somem atras do torso. Evidencia: `slice_arena_*.png`.
 - **Reposicionamento (build 2, `OFFSETS` em `creature_view.gd`):** cabeca +20 px acima, bracos 15 px a frente, pernas 16 px abaixo (atras do torso), asas recuadas. A silhueta passa a ler cranio, torso, bracos, pernas e asa; animacoes e gatilho de Fogo seguem legiveis. Evidencia: `slice_v3_0.4.png`, `slice_v3f_*.png`. Ressalva (resolvida no build 3): a criatura ficava com ~75 px de altura contra ~48 px dos inimigos; confirmar se a diferenca de escala e desejada. Runa no peito fica parcialmente coberta pelos bracos.

@@ -110,6 +110,8 @@ func _cli() -> void:
 	var walk := _arg("walk")
 	if walk == "east":
 		patio.auto_dir = Vector2(1, 0)
+	elif walk == "west":
+		patio.auto_dir = Vector2(-1, 0)
 	elif walk == "north":
 		patio.auto_dir = Vector2(0, -1)
 	if start == "arena" or start == "fight":
