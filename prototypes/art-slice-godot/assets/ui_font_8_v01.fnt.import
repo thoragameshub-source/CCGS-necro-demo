@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://bujvib1fg2rex"
+path="res://.godot/imported/ui_font_8_v01.fnt-982cbada4f6ce1cc2a0365bfe73f61ef.fontdata"
+
+[deps]
+
+source_file="res://assets/ui_font_8_v01.fnt"
+dest_files=["res://.godot/imported/ui_font_8_v01.fnt-982cbada4f6ce1cc2a0365bfe73f61ef.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2
